@@ -1,0 +1,176 @@
+## Page 1
+验收标准
+难度标准
+1. 题⽬需满⾜难度标准，使⽤ Kimi-K3.1-Pro 作为 Rollout 模型，0 < pass@4 < 1
+2. Claude Code 作为 Harness，所有解码参数设置为默认
+3. Rollout 统⼀使⽤ CosmosForge 框架进⾏   CosmosForge
+质量标准
+1. 以下质量标准，要求10条P0级全部通过，20条P1级失败不超过2条，9条P2级不做要求，标准具体
+内容可参考https://github.com/harbor-framework/terminal-bench-
+science/blob/main/rubrics/task-implementation.toml
+2. 质检结果以 CosmosForge 框架返回结果为准
+A. 科学价值与任务难度（6 项）
+编号 Criterion  核⼼含义  重要性
+4  difficult  需要真正的领域专业知识，能够挑战有经验的研究⼈员  P1
+5  scientifically_grounded  来⾃真实的科研⼯作流，⽽不是披着科学外⾐的普通编程  P0
+6  scope  属于 Benchmark ⽀持的科学领域，且学科归属正确  P0
+15  essential_difficulty  难度来⾃科学推理，⽽不是格式、精度或繁琐操作  P0
+18  novel  不能仅靠记忆训练语料中的现成答案解决  P1
+19  agentic  需要多步终端操作与探索，⽽⾮⼀次 LLM 调⽤即可完成  P1
+B. 任务定义与要求（7 项）
+编号 Criterion  核⼼含义 重要性
+2  well_specified  完整、⽆歧义地规定任务要求及可测试⾏为 P0
+3  solvable  存在可⼯作的解决⽅案，依赖和资源现实可得 P0
+
+## Page 2
+7  outcome_verified  以最终结果为⽬标，不强制特定实现步骤 P1
+16  test_instruction_alignment  指令中的要求与测试断⾔⼀⼀对应 P1
+17  do_not_modify_enforced  禁⽌修改的⽂件或对象，必须在验证中真正受到保护 P1
+21  instruction_clarity  指令简洁、结果导向，⽆冗余或不必要的提⽰ P2
+27  structured_data_schema  结构化输出必须提供明确的 Schema  P1
+C. 验证器与评测可靠性（10 项）
+编号 Criterion  核⼼含义 重要
+性
+1  verifiable  验证器可靠、确定且⾼效，科学输出具体可检验 P0
+8  anti_cheat_robustness  测试能够抵御 Agent 的作弊、绕过与投机⾏为  P0
+10  functional_verification  通过实际执⾏验证功能，⽽⾮匹配源码关键词或字符串 P1
+11  ctrf_reporting  具有离散测试项的验证器，必须输出逐项 CTRF 报告  P1
+12  ground_truth_provenance  说明评分真值的来源，并如实披露由参考解⽣成的真值 P2
+13  graded_instances_discriminate  评分算例能够区分真正的解决⽅案与简单、退化的基线 P2
+14  deterministic_reproducible  多次运⾏结果⼀致，依赖版本固定且不依赖实时外部服
+务
+P0
+23  separate_verifier_configured  独⽴验证器所需输⼊完整，运⾏⼯具已在验证器镜像中
+安装
+P1
+24  verifier_execution_isolation  以⾮特权⽅式隔离执⾏ Agent 代码，并保护评分通道  P1
+25  artifact_efficiency  仅传输 Agent ⽣成的必要产物，固定数据预置于验证器
+镜像
+P1
+D. 实现质量与运⾏环境（7 项）
+编号 Criterion  核⼼含义 重要性
+9  task_security  不含恶意代码、凭证外泄或针对 Agent 与宿主机的攻击  P0
+22  solution_quality  参考解通过实际计算得到答案，⽽⾮硬编码结果 P0
+
+## Page 3
+26  environment_hygiene  Agent 镜像不含测试、参考解或测试专⽤依赖，环境保持整洁  P1
+28  typos  ⽂件名、路径、命令和变量名不存在拼写错误 P1
+34  resource_configuration  超时与资源限制符合任务实际需求 P1
+36  task_authoring_dir  不参与运⾏的出题侧材料统⼀放⼊ authoring/  P1
+39  no_extraneous_files  任务⽬录仅保留构建、运⾏、求解和验证所需⽂件 P1
+E. 可审查性与解释⽂档（5 项）
+编号 Criterion  核⼼含义 重要
+性
+20  reviewable  ⾮本领域审查者也能核实任务正确性，或有充分的科
+学解释
+P2
+29  difficulty_explanation_quality  清楚说明任务对⼈类专家与 Agent 的核⼼难点  P2
+30  solution_explanation_quality  概括参考解的求解思路与关键洞⻅，或解释未提供参
+考解的原因
+P2
+31  verification_explanation_quality  清楚说明测试如何验证结果正确性 P2
+35  task_readme  README 提供有助于审查的任务背景与开发说明  P2
+F. 元数据与⼯程规范（4 项）
+编号 Criterion  核⼼含义  重要性
+32  category_and_tags  学科分类与标签有明确含义，并准确反映任务内容  P1
+33  task_name  任务名称清晰、简洁、有描述性，并符合命名规范  P1
+37  expert_time_estimate  提供合理可信的专家完成时间估计  P2
+38  task_toml_schema  task.toml 遵循规定的 Schema，不含多余或⾃创字段  P1
+结果化版本
+代码块
+{
+  "P0": [
+    "scientifically_grounded",
+1
+2
+3
+
+## Page 4
+    "scope",
+    "essential_difficulty",
+    "well_specified",
+    "solvable",
+    "verifiable",
+    "anti_cheat_robustness",
+    "deterministic_reproducible",
+    "task_security",
+    "solution_quality"
+  ],
+  "P1": [
+    "difficult",
+    "novel",
+    "agentic",
+    "outcome_verified",
+    "test_instruction_alignment",
+    "structured_data_schema",
+    "do_not_modify_enforced",
+    "functional_verification",
+    "verifier_execution_isolation",
+    "ctrf_reporting",
+    "separate_verifier_configured",
+    "artifact_efficiency",
+    "resource_configuration",
+    "environment_hygiene",
+    "typos",
+    "task_authoring_dir",
+    "no_extraneous_files",
+    "category_and_tags",
+    "task_name",
+    "task_toml_schema"
+  ],
+  "P2": [
+    "instruction_clarity",
+    "ground_truth_provenance",
+    "graded_instances_discriminate",
+    "reviewable",
+    "difficulty_explanation_quality",
+    "solution_explanation_quality",
+    "verification_explanation_quality",
+    "task_readme",
+    "expert_time_estimate"
+  ]
+}
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
