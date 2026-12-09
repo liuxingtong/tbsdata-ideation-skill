@@ -231,7 +231,7 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
-## Four ways to get the defect
+## Defect mining
 
 MSynth builds RL tasks from real software failures. We are not training a model, but its four
 sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.

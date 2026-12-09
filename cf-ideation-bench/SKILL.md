@@ -59,6 +59,12 @@ cannot write it, do not build the package.
 
 ## Source
 
+Where the task comes from. Check every candidate **by downloading and measuring**, never from an
+abstract or a README. This lane's method is **Suite hunting**, next; the shared reliability checks
+are in **Source audit**.
+
+## Suite hunting
+
 A source is usable only if all five hold. Check them **by downloading and measuring**, never from
 an abstract or a README.
 
@@ -359,7 +365,7 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
   writing a stronger reference per task works but turns an hour into a day, so at batch scale
   treat `difficult` as an accepted P1 remnant.
 
-## What this skill cannot promise
+### What this lane cannot promise
 
 1. **`difficult`.** A competent one-shot heuristic can capture 60% of the gap. Suppressing it
    needs a much stronger reference, which turns a one-hour task into a one-day task. `difficult`
