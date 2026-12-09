@@ -221,24 +221,45 @@ the README.
 5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
 6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
 
+## Control roles
+
+The four routes are the same on every lane: reference (1), alternative (1, written from the
+instruction **before** the grader is opened, otherwise it is not independent evidence), naive (0),
+empty (0).
+
+On this lane the naive route is unusually strong, because it is what the plant actually did. The bar
+has to beat the real dispatch, not a strawman - which is why the record's own practice is the naive
+route and the reference has to be measured against it.
+
 ## Gate and calibration
 
 `bar = trivial + 0.4 * (reference - trivial)`, per instance, never above the reference and never
 taken from a published result. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar`
 and the ratio `bar/reference`, which must stay ≤ 1.9.
 
-**The anchor window, and why it kills sources.** Three requirements are not independent:
+**The anchor window, and why it kills sources.** These requirements are not independent — and
+note that the laziness gate is measured on the **naive role**, which need not be the same plan as
+the trivial anchor (in the fab packages the shipped starter is 4.5× the reference while the anchor
+is 1.14×, so the two numbers are not interchangeable):
 
-* the naive gate wants `trivial / reference ≥ 1.25` (the laziest legal plan must be 25 % worse);
+* the laziness gate wants `naive / reference ≥ 1.25`;
+* the shipped starter must sit *above* the bar, or the starter already passes;
 * the tightness gate wants `bar / reference ≤ 1.9`, and `bar/r = 0.4 + 0.6·(t/r)`, so `t/r ≤ 2.5`;
 * the discrimination gate wants the defective plan over the bar by 1.05×, so
   `t/r < ((d/r) / 1.05 − 0.4) / 0.6`, where `d/r` is how well your mechanism-blind solver scores.
 
-With a defective at 1.29× the reference the window is `t/r ∈ [1.25, 1.38]`: the shipped anchor has
-to land within 10 % of one number, and a plan tuned into that window is the "trivial anchor taken
-from a deliberately bad plan" trap. So **before building, compute `t/r` for the obvious lazy plan
-on your instances.** If it sits outside roughly 1.25–2.5, or if your mechanism-blind solver scores
-more than about 1.3× the reference, the source cannot be packaged honestly — stop.
+The two upper bounds are the ones that kill sources. With a defective at 1.29× the reference the
+anchor cannot exceed 1.38× the reference; a plan tuned down into that window is the "trivial anchor
+taken from a deliberately bad plan" trap. So **before building, compute `t/r` for the obvious
+one-pass plan on your instances.** If it sits above about 2.5 — or above about 1.4 when your
+mechanism-blind solver is strong — the source cannot be packaged honestly: stop.
+
+## Instruction and docs
+
+State the decision and the objective; never state the method. The instruction carries the objective
+function, the constraints, the delivery format and the bar; the README carries `Difficulty`,
+`Reference solution`, `Verification` and `Provenance`, with every number rendered from `gate.json`
+rather than typed.
 
 ## Local gates
 
@@ -290,6 +311,48 @@ Work from the explanation, and map each one to a fix in `references/rubric-outco
 
 **Three criteria cannot be fixed by rewriting:** `novel`, `difficult`, `agentic`. When one of
 them fails, change the problem class; do not reword the instruction.
+
+## Batch loop
+
+A batch is always the same loop: pick N unused sources, measure the anchors, build, pass the four
+gates, submit under one label, poll the receipts, record, seal. Only the driver differs.
+
+- **On this lane:** `send.py` + `week.py` + `archive_lane.py` (D drives `pipe_d.py`).
+- **This lane's numbers:** one Amazon route is ~150-250 stops; keep a task under ~2,000 stops.
+- **One label per batch, never reused** - `cf review` re-reviews the whole folder, so a reused label
+  pays for the previous batch again.
+- At most six tasks per batch: one review run, one verdict, one ledger pass.
+- If a slot is resubmitted, append the new run to `in_flight[].platform_runs` and keep what bytes the
+  old run reviewed; "fixed and resubmitted" without that history loses its own evidence.
+
+## Receipt failures
+
+Read the failure, classify it, then decide. Half of the list is not fixable and resubmitting is a
+wasted slot.
+
+| Failed item | Look at | Fixable |
+|---|---|---|
+| `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict does not change on a rerun |
+| `well_specified` / `instruction_clarity` | instruction numbers vs the truth file, key counts, instance counts | yes |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `deterministic_reproducible` | any clock, RNG, float accumulation | yes - fix seeds, use integer arithmetic |
+| `solvable` / oracle not 1 | re-run the shipped bytes locally first | yes, usually resources or contract |
+| `format` / `oracle-nop` | archive layout, task name, timeouts | yes |
+| only `difficult` remains | nothing - it is the shape | **no**; keep it as a P1 remnant and move on |
+
+Queueing two to five hours per review is normal; do not read a long `running` as a failure.
+
+## Scale and ceilings
+
+- **Build cost:** every task here builds on a shared 2-core box. A small package is minutes; a large
+  instance set is the better part of an hour, and CPU contention can double or quintuple it.
+- **Grading budget:** 2 cpu / 4096 MB. The reference must finish every instance in a few hundred
+  seconds, and a Python distance matrix at ~9,000 nodes is already near the memory limit.
+- **`timeout_sec = 28800`** and whatever the instruction promises must match the toml;
+  `expert_time_estimate_hours` is mandatory; `--k8s` only holds at cpus <= 2 and memory <= 4096 MB.
+- **Known ceilings:** a total-distance objective or a minimum dominating set is cleared by the
+  textbook solution, so `novel` and `difficult` both fail; tuning alpha cannot rescue `difficult`
+  (alpha lives in 0.3-0.5, and the gate must stay at or above your own reference).
 
 ## Pitfalls
 

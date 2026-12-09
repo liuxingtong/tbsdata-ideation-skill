@@ -282,6 +282,48 @@ Both backends can stall. If a run has no build log after about an hour, cancel i
 and resubmit (B-07 waited four hours with only `k8s-attempt.json`). Labels
 increment; never reuse one.
 
+## Batch loop
+
+A batch is always the same loop: pick N unused sources, measure the anchors, build, pass the four
+gates, submit under one label, poll the receipts, record, seal. Only the driver differs.
+
+- **On this lane:** `send.py` + `week.py` + `archive_lane.py` (D drives `pipe_d.py`).
+- **This lane's numbers:** MAPF maps up to 141x162 with 8-30 agents; six tasks a batch.
+- **One label per batch, never reused** - `cf review` re-reviews the whole folder, so a reused label
+  pays for the previous batch again.
+- At most six tasks per batch: one review run, one verdict, one ledger pass.
+- If a slot is resubmitted, append the new run to `in_flight[].platform_runs` and keep what bytes the
+  old run reviewed; "fixed and resubmitted" without that history loses its own evidence.
+
+## Receipt failures
+
+Read the failure, classify it, then decide. Half of the list is not fixable and resubmitting is a
+wasted slot.
+
+| Failed item | Look at | Fixable |
+|---|---|---|
+| `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict does not change on a rerun |
+| `well_specified` / `instruction_clarity` | instruction numbers vs the truth file, key counts, instance counts | yes |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `deterministic_reproducible` | any clock, RNG, float accumulation | yes - fix seeds, use integer arithmetic |
+| `solvable` / oracle not 1 | re-run the shipped bytes locally first | yes, usually resources or contract |
+| `format` / `oracle-nop` | archive layout, task name, timeouts | yes |
+| only `difficult` remains | nothing - it is the shape | **no**; keep it as a P1 remnant and move on |
+
+Queueing two to five hours per review is normal; do not read a long `running` as a failure.
+
+## Scale and ceilings
+
+- **Build cost:** every task here builds on a shared 2-core box. A small package is minutes; a large
+  instance set is the better part of an hour, and CPU contention can double or quintuple it.
+- **Grading budget:** 2 cpu / 4096 MB. The reference must finish every instance in a few hundred
+  seconds, and a Python distance matrix at ~9,000 nodes is already near the memory limit.
+- **`timeout_sec = 28800`** and whatever the instruction promises must match the toml;
+  `expert_time_estimate_hours` is mandatory; `--k8s` only holds at cpus <= 2 and memory <= 4096 MB.
+- **Known ceilings:** a total-distance objective or a minimum dominating set is cleared by the
+  textbook solution, so `novel` and `difficult` both fail; tuning alpha cannot rescue `difficult`
+  (alpha lives in 0.3-0.5, and the gate must stay at or above your own reference).
+
 ## Pitfalls
 
 | pitfall | consequence | fix |
