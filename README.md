@@ -1,11 +1,11 @@
 ---
 name: skills
-description: Use when adding or editing a lane skill. The skeleton every lane skill shares, which stages each lane actually has, and the rule that keeps the vocabulary from drifting again.
+description: Use when adding or editing a lane skill. The thirteen sections every lane skill shares, the extras each lane adds in line, and the rules that keep the four from drifting apart again.
 ---
 
 # The lane skills
 
-Four lanes, four skills, one vocabulary. This file is the referee note; `tools/tb200b/skill_lint.py`
+Four lanes, four skills, one flat shape. This is the referee note; `tools/tb200b/skill_lint.py`
 is the referee.
 
 | Lane | Skill | Job |
@@ -15,52 +15,43 @@ is the referee.
 | D | `cf-ideation-bench` | an open benchmark with no proven optimum |
 | E | `cf-ideation-issue` | a real defect, located and repaired |
 
-There is no lane A skill: the lane is parked, and the evidence lives in
-`handoff/algo/PLAN-200-ABCD.md` 2.2.
+No lane A skill: the lane is parked, evidence in `handoff/algo/PLAN-200-ABCD.md` 2.2.
 
-## The skeleton
+## The thirteen shared sections
 
-Every skill opens with `Map` and closes with `Pitfalls` -> `Checklist` -> `References`.
-In between it uses stage names from this list and nothing else:
+In this order, in every skill:
 
-`What fails` · `Source` · `Package` · `Grader and isolation` · `Control roles` ·
-`Gate and calibration` · `Instruction and docs` · `Local gates` · `Submit, receipt, ledger`
+| # | Section | What it answers |
+|---:|---|---|
+| 1 | `Map` | which section handles which stage |
+| 2 | `What fails` | how a task on this lane dies |
+| 3 | `Source` | where the task comes from |
+| 4 | `Source audit` | is that source trustworthy, verifiable, recomputable |
+| 5 | `Package` | the package contract |
+| 6 | `Starter isolation` | what ships must not contain the answer |
+| 7 | `Grader and isolation` | how the number is computed and what the submission cannot touch |
+| 8 | `Gate and calibration` | the threshold and its two anchors |
+| 9 | `Local gates` | the four static checks before a review slot is spent |
+| 10 | `Submit, receipt, ledger` | submit, read the verdict, record it |
+| 11 | `Pitfalls` | failures already paid for |
+| 12 | `Checklist` | the last pass before submitting |
+| 13 | `References` | the files to open next |
 
-Anything that is genuinely lane-specific goes in a section whose name starts with
-`Lane specifics:` - that prefix is the reader's signal that the rule does not generalise.
+Extras sit **in line**, at the point of the pipeline where they happen - no appendix, no separate
+bucket: C adds `The record catalogue`, `Shape note`, `Build order`, `Local review`; D adds
+`Control roles`, `Instruction and docs`, `Local review`, `Batch loop`, `Receipt failures`,
+`Scale and ceilings`, `What this skill cannot promise`; E adds `Scaffold`,
+`Four ways to get the defect`; B adds `Control roles`, `Instruction and docs`.
 
-**No numbers.** A number would claim that section 5 is the same stage in every lane, and it is
-not: C has no separate grader section, D splits submit from review, E folds the gate into the
-control routes. Names travel between lanes, numbers do not.
-
-## What each lane actually has
-
-| Stage | B | C | D | E |
-|---|---|---|---|---|
-| Map | yes | yes | yes | yes |
-| What fails | yes | yes | yes | yes |
-| Source | yes | yes | yes | yes |
-| Package | yes | yes | yes | yes |
-| Grader and isolation | yes | annex | yes | yes |
-| Control roles | yes | annex | yes | annex |
-| Gate and calibration | yes | yes | yes | yes |
-| Instruction and docs | yes | annex | yes | yes |
-| Local gates | yes | yes | yes | yes |
-| Submit, receipt, ledger | yes | yes | yes | yes |
-| Pitfalls / Checklist / References | yes | yes | yes | yes |
-| Lane-specific annexes | 0 | 7 | 6 | 2 |
-
-The four skills are 13, 16, 19 and 14 sections. **The counts differ on purpose** - a lane that
-does not have a stage does not get an empty section for it. What is identical is the
-vocabulary, the first section, the last three, and the meaning of every shared name.
+Counts: B 15, C 17, D 20, E 16. The differences are real work, not formatting.
 
 ## What the linter enforces
 
-R1 one skill per expected lane · R2 front-matter with a "Use when" description · R3 English only ·
-R4 one H1 naming the lane · R5 pitfalls and checklist · R6 last section is References ·
-R7 at most 900 lines · R8 `Map` is the first section · R9 the last three are
-`Pitfalls` / `Checklist` / `References` in that order · R10 `Source` comes before `Package` ·
-R11 every `##` heading is a canonical stage name or starts with `Lane specifics:`.
+R1 one skill per expected lane · R2 front-matter whose description starts with "Use when" ·
+R3 English only · R4 one H1 naming the lane · R5 a pitfalls section and a checklist section ·
+R6 last section is `References` · R7 at most 900 lines · R8 `Map` is the first section ·
+R9 the last three are `Pitfalls`, `Checklist`, `References` in that order ·
+R10 `Source` before `Package` · R11 no `Lane specifics:` prefix (the annex device is retired).
 
 ```powershell
 python tools/tb200b/skill_lint.py --strict

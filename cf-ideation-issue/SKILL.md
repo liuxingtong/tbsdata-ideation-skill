@@ -56,6 +56,21 @@ Accept a candidate only if all five hold:
 
 **Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE proof-of-concept repos.
 
+## Source audit
+
+Every lane has had a task die because the source was taken at face value. Audit it before building,
+and write the answers into `provenance.json` under `source_audit`:
+
+- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
+  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
+  artefact, not the summary.
+- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
+  match the declared ones.
+- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+
+Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
+the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+
 ## Package
 
 | The agent delivers | The grader is | Use for |
@@ -65,7 +80,7 @@ Accept a candidate only if all five hold:
 
 Pick one before writing code; half of the grader depends on it.
 
-## Lane specifics: scaffold
+## Scaffold
 
 ```bash
 cp -r handoff/sysdebug/stages/e/rtd-lead-cache handoff/sysdebug/stages/e/<new-task>
@@ -85,6 +100,19 @@ The layout you must end up with:
 ```
 
 Change the data model, the reference fix, the diagnosis vocabulary and the docs. Keep the harness.
+
+## Starter isolation
+
+Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already
+cost review slots:
+
+- the reference implementation itself, or a comment that describes it;
+- a helper that encodes the scoring (a benchmark script that calls the *solution* rather than the
+  *objective* is a leak; calling the objective is the point);
+- the fixture with the answer filled in, or a log from a passing run.
+
+The rule: the agent-visible tree must be enough to **attempt** the task and not enough to **shortcut**
+it. `visibility_check.py` catches the blunt cases; grep for the upstream patch text for the rest.
 
 ## Grader and isolation
 
@@ -173,7 +201,7 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
-## Lane specifics: four ways to get the defect (adapted from MSynth)
+## Four ways to get the defect
 
 MSynth builds RL tasks from real software failures. We are not training a model, but its four
 sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.

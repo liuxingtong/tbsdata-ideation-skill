@@ -74,7 +74,7 @@ needs no photolithography knowledge". Hiding the rules does not buy `agentic`; i
 domain content that earns `scientifically_grounded`. **The review judges the problem class, not
 whether the data is real.**
 
-## Lane specifics: the record catalogue
+## The record catalogue
 
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.
@@ -85,7 +85,7 @@ set changes for a reason a plant would recognise* — a different month, a diffe
 different site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same
 variant, and the reviewer will say so.
 
-## Lane specifics: source audit
+## Source audit
 
 A header is a claim, not a fact. A source passed this step on this lane while being
 undecodable from its headers: the column named `Q` was a label and the column named
@@ -131,7 +131,7 @@ undecodable from its headers: the column named `Q` was a label and the column na
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-## Lane specifics: shape note
+## Shape note
 
 `authoring/NOTES.md` answers the three questions above, then records:
 
@@ -161,7 +161,20 @@ line yourself — a stale name is a `stale-slug` finding and one wasted review s
 The layout is `instruction.md`, `README.md`, `task.toml`, `environment/`, `solution/`,
 `tests/`, `authoring/`.
 
-## Lane specifics: build order
+## Starter isolation
+
+Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already
+cost review slots:
+
+- the reference implementation itself, or a comment that describes it;
+- a helper that encodes the scoring (a benchmark script that calls the *solution* rather than the
+  *objective* is a leak; calling the objective is the point);
+- the fixture with the answer filled in, or a log from a passing run.
+
+The rule: the agent-visible tree must be enough to **attempt** the task and not enough to **shortcut**
+it. `visibility_check.py` catches the blunt cases; grep for the upstream patch text for the rest.
+
+## Build order
 
 Do not write five files at once. After each one, run `build_instances.py` and look at the
 number it prints; if it cannot print a number, stop and fix that file.
@@ -198,6 +211,16 @@ Then read the numbers you just produced, because they answer a question the gate
 Only when all five print numbers, and that check is settled, do you write the instruction and
 the README.
 
+## Grader and isolation
+
+1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
+   runs.
+2. Run the submission in a child process, which receives only view copies of the instances.
+3. On POSIX, drop the child to uid 65534 through `preexec_fn`.
+4. Create the output directory root-only, mode 0700, before the child starts.
+5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
+6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
+
 ## Gate and calibration
 
 `bar = trivial + 0.4 * (reference - trivial)`, per instance, never above the reference and never
@@ -232,7 +255,7 @@ litho-fab-nine-tools     ok      1.20      389%    1100   ok     ...
 | `ctrl` | the four role rewards, must read `1100` | the reference or the alternative missed a bar: fix the plan, not the bar |
 | `disc` | the defective plan must exceed the bar on every instance, by at least 1.05x | it passed somewhere: the bar is not testing the mechanism |
 
-## Lane specifics: local review mirror
+## Local review
 
 The five gates prove the package *works*. They never read a sentence, so they cannot tell you
 whether the review will accept it. Our own host runs the same 39 criteria through a Docker
@@ -267,16 +290,6 @@ Work from the explanation, and map each one to a fix in `references/rubric-outco
 
 **Three criteria cannot be fixed by rewriting:** `novel`, `difficult`, `agentic`. When one of
 them fails, change the problem class; do not reword the instruction.
-
-## Lane specifics: the six things the grader must do
-
-1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
-   runs.
-2. Run the submission in a child process, which receives only view copies of the instances.
-3. On POSIX, drop the child to uid 65534 through `preexec_fn`.
-4. Create the output directory root-only, mode 0700, before the child starts.
-5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
-6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
 
 ## Pitfalls
 

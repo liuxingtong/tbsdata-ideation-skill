@@ -61,6 +61,17 @@ clears the gate.** If it does, the shape is dead. Two levers, both needed:
 Before building, write one sentence in `provenance.json` under `why_not_textbook`:
 why a normally good heuristic cannot clear this gate. If you cannot write it, stop.
 
+**Measured 2026-12-09: a reference can equal a one-line heuristic and still pass.**
+On the eight hidden instances of the accepted MAPF dense-formation task, the
+"plan the agent whose own goal is nearest first" ordering gives exactly the
+reference cost (8/8 instances, mean gap 0.0%) while the input-order baseline is
+2.4x worse. The task passed because the reviewer did not try that ordering, not
+because the reference was strong. So the naive-vs-reference ratio proves nothing
+on its own: record the cost of the strongest one-line heuristic in
+`authoring/evidence/gate.json` as `strongest_heuristic` and require
+`strongest_heuristic > gate`. If it does not clear that bar, the reference is too
+weak and the family will be caught eventually.
+
 ## Source
 
 The source decides whether `novel` and `scientifically_grounded` can pass at all.
@@ -108,6 +119,21 @@ Before building, run the shape test on the chosen source: write the "normally
 good" heuristic from the paper's model. If it clears a `1.10 * reference` gate,
 the source is not hard enough; find another.
 
+## Source audit
+
+Every lane has had a task die because the source was taken at face value. Audit it before building,
+and write the answers into `provenance.json` under `source_audit`:
+
+- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
+  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
+  artefact, not the summary.
+- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
+  match the declared ones.
+- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+
+Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
+the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+
 ## Package
 
 Clone `handoff/algo/stages/b/accepted/mapf-dense-formation/` and change only the
@@ -126,6 +152,19 @@ instance generator, the solvers/roles, and the docs:
 Keep the grader skeleton, Dockerfiles, `.dockerignore` and `bench.py` structure
 unchanged; only the domain logic changes. Fewer edits means the four gates stay
 reproducible.
+
+## Starter isolation
+
+Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already
+cost review slots:
+
+- the reference implementation itself, or a comment that describes it;
+- a helper that encodes the scoring (a benchmark script that calls the *solution* rather than the
+  *objective* is a leak; calling the objective is the point);
+- the fixture with the answer filled in, or a log from a passing run.
+
+The rule: the agent-visible tree must be enough to **attempt** the task and not enough to **shortcut**
+it. `visibility_check.py` catches the blunt cases; grep for the upstream patch text for the rest.
 
 ## Grader and isolation
 

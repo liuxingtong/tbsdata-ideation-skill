@@ -121,6 +121,21 @@ trust a margin.
 fourth task on the same benchmark family reads as padding and invites a `novel` finding. When the
 family runs out, change the objective or the benchmark — do not re-cut the same instances.
 
+## Source audit
+
+Every lane has had a task die because the source was taken at face value. Audit it before building,
+and write the answers into `provenance.json` under `source_audit`:
+
+- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
+  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
+  artefact, not the summary.
+- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
+  match the declared ones.
+- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+
+Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
+the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+
 ## Gate and calibration
 
 ```
@@ -158,7 +173,7 @@ authoring/evidence/{gate.json,controls.json,pipeline.json,roles/{alternative.py,
 removes `__pycache__`, deletes raw instances the task does not use, and renders the README table
 from `gate.json`.
 
-## Lane specifics: starter isolation
+## Starter isolation
 
 A local review rejected a package with one sentence: *"change `solve()` to call `_balance` and it
 passes everything."* The generator had cut the reference at `def solve(`, which kept the balancing
@@ -239,7 +254,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-bench\ver
 sh skills/cf-ideation-bench/verify.sh <task>
 ```
 
-## Lane specifics: local review
+## Local review
 
 ```powershell
 python tools/tb200b/local_review.py <pkg> --slot D-<NN> --timeout 45 --json <out>.json
@@ -289,7 +304,7 @@ Counting rule: `format`, `oracle-nop` and `ngrams` passed, `rubrics` has **P0=0 
 `in_flight[].platform_runs` is a list: when a slot is resubmitted, keep the old run with a note
 about which bytes it graded, so "fixed and resubmitted" stays auditable.
 
-## Lane specifics: batch loop
+## Batch loop
 
 `tools/tb200b/pipe_d.py` is the whole loop; do not hand-roll it.
 
@@ -313,7 +328,7 @@ python tools/tb200b/pipe_d.py status                      # four gates / platfor
 - `in_flight[].platform_runs` is a **list**: when a slot is re-submitted, keep the old run and what
   bytes it reviewed, otherwise the repair loses its own evidence.
 
-## Lane specifics: receipt failures
+## Receipt failures
 
 | Failed item | Look at first | Fixable? |
 |---|---|---|
@@ -329,7 +344,7 @@ python tools/tb200b/pipe_d.py status                      # four gates / platfor
 Queueing 2-5 hours per review is normal. **If the only remaining failure is `difficult`, do not
 resubmit** — a second run will not change a shape verdict and costs a slot.
 
-## Lane specifics: scale and ceilings
+## Scale and ceilings
 
 - Building one task takes 5-50 minutes on a shared machine: 1,400-3,600 customers about 5-15
   minutes, 5,000+ about 25-50. CPU contention can double or quintuple the wall clock.
@@ -344,7 +359,7 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
   writing a stronger reference per task works but turns an hour into a day, so at batch scale
   treat `difficult` as an accepted P1 remnant.
 
-## Lane specifics: what this skill cannot promise
+## What this skill cannot promise
 
 1. **`difficult`.** A competent one-shot heuristic can capture 60% of the gap. Suppressing it
    needs a much stronger reference, which turns a one-hour task into a one-day task. `difficult`
