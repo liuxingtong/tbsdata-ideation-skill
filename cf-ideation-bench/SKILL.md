@@ -33,10 +33,10 @@ network or GPU, or a single textbook solver already clears the bar.
 **Order:** pick the shape → measure instances → build the package → four local gates →
 local review → submit → read the receipt → record the ledger.
 
-If you only read one section, read §0 and §4: those two decide whether the task survives review
+If you only read one section, read What fails and starter isolation: those two decide whether the task survives review
 and whether the bar is real.
 
-## 0. The shape is the only thing that fails again and again
+## What fails
 
 `novel`, `difficult` and `agentic` judge the **problem class**, not the data and not the bar.
 Measured on this lane:
@@ -57,7 +57,7 @@ bottleneck. A sum-driven local search *refuses* the moves that lower the bottlen
 raise the total distance. Write that sentence into `provenance.json` as `why_not_textbook`; if you
 cannot write it, do not build the package.
 
-## 1. Sourcing: finding a benchmark that qualifies
+## Source
 
 A source is usable only if all five hold. Check them **by downloading and measuring**, never from
 an abstract or a README.
@@ -81,7 +81,7 @@ an abstract or a README.
 
 Then run the shape test: download five to ten instances, write the starter and a "competent"
 heuristic, and compare against the gate (`start + 0.40*(reference-start)`). If the competent
-heuristic clears the gate on most instances, the source fails §0 and no packaging work will save it.
+heuristic clears the gate on most instances, the source fails the What-fails test and no packaging work will save it.
 
 Candidate list for this lane, with outcomes (do not re-litigate the dead ones):
 
@@ -121,7 +121,7 @@ trust a margin.
 fourth task on the same benchmark family reads as padding and invites a `novel` finding. When the
 family runs out, change the objective or the benchmark — do not re-cut the same instances.
 
-## 2. The gate
+## Gate and calibration
 
 ```
 gate = floor(start + 0.40 * (reference - start))        per instance
@@ -135,7 +135,7 @@ gate = floor(start + 0.40 * (reference - start))        per instance
 - Every published number (README table, instruction range, `max_routes`) is rendered from
   `authoring/evidence/gate.json`; never retype it.
 
-## 3. Build
+## Package
 
 ```powershell
 $env:TB200_LEDGER='handoff/algo/ledger-d.json'
@@ -158,7 +158,7 @@ authoring/evidence/{gate.json,controls.json,pipeline.json,roles/{alternative.py,
 removes `__pycache__`, deletes raw instances the task does not use, and renders the README table
 from `gate.json`.
 
-## 4. Starter isolation (the rule that cost the most)
+## Lane specifics: starter isolation
 
 A local review rejected a package with one sentence: *"change `solve()` to call `_balance` and it
 passes everything."* The generator had cut the reference at `def solve(`, which kept the balancing
@@ -176,7 +176,7 @@ Rules:
 calibration: one package claimed 1882/2906/4907 in its README while the files produced
 2342/2984/5247.
 
-## 5. The four roles
+## Control roles
 
 | Role | What it must be | Expected reward |
 |---|---|---|
@@ -188,7 +188,7 @@ calibration: one package claimed 1882/2906/4907 in its README while the files pr
 The alternative sometimes beats the reference (D-11: 1,408 vs 1,432). That is fine and is good
 independent evidence that the bar is reachable.
 
-## 6. The grader (`tests/grade.py`)
+## Grader and isolation
 
 - `solve()` receives exactly five keys: `id`, `points`, `demands`, `capacity`, `max_routes`.
   Public instances additionally carry `gate` and `reference` for `bench.py`; graded ones do not,
@@ -202,7 +202,7 @@ independent evidence that the bar is reachable.
 - Deterministic: integer distances, no clock, no randomness. One process for all hidden
   instances, 600 s total.
 
-## 7. Instruction and README
+## Instruction and docs
 
 Write in the instruction: the problem, the five-key schema, legality (capacity per route, every
 customer exactly once, at most `max_routes` routes), the objective (rounded Euclidean length of the
@@ -219,7 +219,7 @@ the bar", and that grading is deterministic.
   `[verifier.environment]` with `cpus=2, memory_mb=4096, storage_mb=4096, gpus=0,
   network_mode="no-network"`.
 
-## 8. The four local gates
+## Local gates
 
 ```powershell
 python tools/tb200b/pipe_d.py check handoff/algo/stages/d/<task>
@@ -239,7 +239,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-bench\ver
 sh skills/cf-ideation-bench/verify.sh <task>
 ```
 
-## 9. Local review, then submit
+## Lane specifics: local review
 
 ```powershell
 python tools/tb200b/local_review.py <pkg> --slot D-<NN> --timeout 45 --json <out>.json
@@ -272,7 +272,7 @@ $py = "$env:TEMP\tb200b-cf-0713\Scripts\python.exe"
 
 `tasks[0].task_id` must read `<today's folder>/<task>`.
 
-## 10. Receipt and ledger
+## Submit, receipt, ledger
 
 ```powershell
 python tools/tb200b/pipe_d.py receipts     # poll in-flight runs; passing ones become entries
@@ -289,7 +289,7 @@ Counting rule: `format`, `oracle-nop` and `ngrams` passed, `rubrics` has **P0=0 
 `in_flight[].platform_runs` is a list: when a slot is resubmitted, keep the old run with a note
 about which bytes it graded, so "fixed and resubmitted" stays auditable.
 
-## 11. Batch loop
+## Lane specifics: batch loop
 
 `tools/tb200b/pipe_d.py` is the whole loop; do not hand-roll it.
 
@@ -313,7 +313,7 @@ python tools/tb200b/pipe_d.py status                      # four gates / platfor
 - `in_flight[].platform_runs` is a **list**: when a slot is re-submitted, keep the old run and what
   bytes it reviewed, otherwise the repair loses its own evidence.
 
-## 12. Receipt failures and what is actually fixable
+## Lane specifics: receipt failures
 
 | Failed item | Look at first | Fixable? |
 |---|---|---|
@@ -329,7 +329,7 @@ python tools/tb200b/pipe_d.py status                      # four gates / platfor
 Queueing 2-5 hours per review is normal. **If the only remaining failure is `difficult`, do not
 resubmit** — a second run will not change a shape verdict and costs a slot.
 
-## 13. Scale, budget and known ceilings
+## Lane specifics: scale and ceilings
 
 - Building one task takes 5-50 minutes on a shared machine: 1,400-3,600 customers about 5-15
   minutes, 5,000+ about 25-50. CPU contention can double or quintuple the wall clock.
@@ -383,7 +383,7 @@ Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): th
 
 Run this top to bottom; each line has a command or a file to open.
 
-- [ ] Source passes the five tests in §1; the instances you plan to use are absent from every
+- [ ] Source passes the five tests in Source; the instances you plan to use are absent from every
       package's `provenance.json`.
 - [ ] `plan` returns six instances; the hidden split carries the three largest margins.
 - [ ] `build --check` exits 0 (it refuses if the alternative misses any hidden gate).

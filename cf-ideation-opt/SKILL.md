@@ -33,7 +33,7 @@ Work order: **find the source -> verify it -> fix the shape -> size the instance
 -> build the package -> grader/isolation -> four roles -> gate -> docs -> four local
 gates -> local review -> submit -> read the receipt -> ledger.**
 
-## 0. What fails, and how a task dies
+## What fails
 
 The genre criteria (`novel`, `difficult`, `scientifically_grounded`) judge the
 problem class, not the packaging. Lane B evidence:
@@ -61,7 +61,7 @@ clears the gate.** If it does, the shape is dead. Two levers, both needed:
 Before building, write one sentence in `provenance.json` under `why_not_textbook`:
 why a normally good heuristic cannot clear this gate. If you cannot write it, stop.
 
-## 1. Source: which paper defines the problem
+## Source
 
 The source decides whether `novel` and `scientifically_grounded` can pass at all.
 Lane B accepts two kinds of source:
@@ -108,7 +108,7 @@ Before building, run the shape test on the chosen source: write the "normally
 good" heuristic from the paper's model. If it clears a `1.10 * reference` gate,
 the source is not hard enough; find another.
 
-## 2. Package shape
+## Package
 
 Clone `handoff/algo/stages/b/accepted/mapf-dense-formation/` and change only the
 instance generator, the solvers/roles, and the docs:
@@ -127,7 +127,7 @@ Keep the grader skeleton, Dockerfiles, `.dockerignore` and `bench.py` structure
 unchanged; only the domain logic changes. Fewer edits means the four gates stay
 reproducible.
 
-## 3. Grader and isolation
+## Grader and isolation
 
 - Read `truth.json` into memory, then `os.chmod(TRUTH, 0o000)`. Do not `unlink`:
   a second verifier run must still work.
@@ -142,7 +142,7 @@ reproducible.
   `verifier_execution_isolation` pass after the warehouse repair. A `preexec_fn`
   version was rejected as "not a robust child harness".
 
-## 4. Four control roles
+## Control roles
 
 | role | what it is | requirement |
 |---|---|---|
@@ -153,7 +153,7 @@ reproducible.
 
 An alternative that beats the reference is fine; it is independent evidence.
 
-## 5. Gate and calibration
+## Gate and calibration
 
 Write the same formula in `instruction.md`, `README.md` and `gate.json`:
 
@@ -174,7 +174,7 @@ For a minimisation problem `gate >= reference` (the reference itself must pass).
 Build `gate.json` from the shipped bytes and render every README number from it;
 never hand-copy numbers.
 
-## 6. Instruction and docs
+## Instruction and docs
 
 - `instruction.md`: objective (including rounding), input schema, delivery
   signature, budget (28800 s to solve, 600 s to grade, 2 cores, no network,
@@ -187,7 +187,7 @@ never hand-copy numbers.
 - `provenance.json`: which paper/benchmark defines the problem, where the
   instances come from, and the licence.
 
-## 7. Four local gates
+## Local gates
 
 Run all four; exit code 0 on every one before submitting:
 
@@ -211,7 +211,7 @@ skeleton. `tools/tb200b/local_review.py <pkg>` is useful for format, oracle-nop
 and contract checks, but its genre bar is stricter than the platform's: a local
 genre failure is not automatically a platform failure, and vice versa.
 
-## 8. Submit, receipt, ledger
+## Submit, receipt, ledger
 
 Always pass the task name as the third argument:
 

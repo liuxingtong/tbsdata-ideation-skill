@@ -26,7 +26,7 @@ description: Use when turning a real defect into a TB200/CosmosForge task packag
 
 **Run order**: pick the defect → choose the shape → scaffold → write the grader → generate truth and control routes → write the docs → run the gates → submit → record the verdict. Each step produces a file the next step reads; do not skip ahead.
 
-## 0. Three rules that decide the whole design
+## What fails
 
 Everything else in this guide follows from these. If a design breaks one of them, it will fail review.
 
@@ -36,7 +36,7 @@ Everything else in this guide follows from these. If a design breaks one of them
 | The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
 | `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
 
-## 1. Source: picking the defect
+## Source
 
 Accept a candidate only if all five hold:
 
@@ -56,7 +56,7 @@ Accept a candidate only if all five hold:
 
 **Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE proof-of-concept repos.
 
-## 2. Choose the submission shape
+## Package
 
 | The agent delivers | The grader is | Use for |
 |---|---|---|
@@ -65,7 +65,7 @@ Accept a candidate only if all five hold:
 
 Pick one before writing code; half of the grader depends on it.
 
-## 3. Scaffold the package
+## Lane specifics: scaffold
 
 ```bash
 cp -r handoff/sysdebug/stages/e/rtd-lead-cache handoff/sysdebug/stages/e/<new-task>
@@ -86,7 +86,7 @@ The layout you must end up with:
 
 Change the data model, the reference fix, the diagnosis vocabulary and the docs. Keep the harness.
 
-## 4. Write the grader
+## Grader and isolation
 
 Start from the skeleton in a passing package and keep these properties:
 
@@ -98,7 +98,7 @@ Start from the skeleton in a passing package and keep these properties:
 - Parent-driven shape: the parent owns the scenario list and sends `{op, ...}`; the child returns `{value}` only.
 - Unseen-instance shape: the child imports the module and calls `run(...)`; the verifier copies instance B into a scratch directory the agent cannot see.
 
-## 5. Generate truth and control routes
+## Gate and calibration
 
 ```bash
 python handoff/sysdebug/stages/e/_notes/role_errors.py handoff/sysdebug/stages/e/<task>
@@ -120,14 +120,14 @@ python handoff/sysdebug/stages/e/_notes/role_errors.py handoff/sysdebug/stages/e
 
 Set the tolerance to at least 3× the worst reference error, and check that the shipped route is at least 1.5× outside it.
 
-## 6. Write the docs
+## Instruction and docs
 
 - `instruction.md`: the contract, the acceptance criteria, the diagnosis vocabulary, the constraints. Absolute paths (`/app/data/...`). No formulas, no hints about which step is hard. Every "must" needs a matching check.
 - The diagnosis vocabulary must be mutually exclusive: each decoy must be provably absent from the graded data, and one factual sentence in the instruction must rule out the ambiguity.
 - `app/README.md` is read by the agent: describe the instrument, the data and the contract. Never say how the defect should be fixed.
 - Every number in `README.md` (check count, tolerance, measured errors) must match `truth.json`, `grade.py` and `controls.json`.
 
-## 7. Run the gates
+## Local gates
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-issue\verify.ps1 <task>
@@ -152,7 +152,7 @@ This runs `e_gate.py`: hygiene, preflight, controls, lint, visibility, replay of
 | Second run raises `FileNotFoundError` | `truth.json` was deleted; use `chmod 000` |
 | `reference` fails only sometimes | The tolerance is below the measurement noise; widen it or fix the model |
 
-## 8. Submit, receipt, ledger
+## Submit, receipt, ledger
 
 Only after exit code 0:
 

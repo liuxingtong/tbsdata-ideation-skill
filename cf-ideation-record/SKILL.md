@@ -35,25 +35,27 @@ script can recompute the objective.
 there is a single known answer to compare against, or when the work is analysis rather than a
 decision.
 
-## 0. The ten steps
+## What fails
+
+### The ten steps, with commands
 
 | # | Do | Command | Green when | If it fails |
 |---|---|---|---|---|
-| 1 | Decide whether the source can carry a task | the three questions in §1 | you can answer all three in one sentence each | change source, do not force it |
+| 1 | Decide whether the source can carry a task | the three questions in Source | you can answer all three in one sentence each | change source, do not force it |
 | 2 | Pick the source | checklist in `references/sources.md` | real records, ≤50 MB, recomputable objective, 3+ honest variants | change source |
-| 3 | Audit the source | the six checks in §3 | the totals reconcile and the binding constraint actually binds | treat it as absent |
-| 4 | Fix the shape | write `authoring/NOTES.md` (§4) | three sentences plus the decode notes | do not build the package |
+| 3 | Audit the source | the six checks in the source audit | the totals reconcile and the binding constraint actually binds | treat it as absent |
+| 4 | Fix the shape | write `authoring/NOTES.md` (shape note) | three sentences plus the decode notes | do not build the package |
 | 5 | Create the package | `python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>` | the tree matches a package that already passed | copy `litho-fab-nine-tools` instead |
-| 6 | Write decoder and four roles | the order in §6 | each one prints a number | see §6 |
+| 6 | Write decoder and four roles | the order in build order | each one prints a number | see build order |
 | 7 | Fix the anchors | `python <pkg>/authoring/provenance/build_instances.py` | prints `trivial < reference`, bar in between | the decoder or the reference is wrong |
-| 8 | Pass the five gates | `powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-record\verify.ps1 <task>` | five columns `ok`, last line `0 not ready`, exit 0 | table in §8 |
+| 8 | Pass the five gates | `powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-record\verify.ps1 <task>` | five columns `ok`, last line `0 not ready`, exit 0 | table in Local gates |
 | 9 | Run the local review mirror | `python tools/tb200b/local_review.py handoff/algo/stages/c/<task> --slot <short-name>` | no `fail` except a shape criterion you decided to accept | text failures: fix them (§9) |
 | 10 | Submit, then read the receipt | `python tools/tb200b/send.py handoff/algo/stages/c algo-c-b<N> <task>` | 39 criteria with P0 = 0 and P1 ≤ 2 | read the `explanation`, not the `outcome` (§10) |
 
 Use a label (`algo-c-b<N>`) that has never been used before. The remote folder is
 `<label>-<date>`, and the label is the only thing that keeps two runs apart.
 
-## 1. Source: does this record deserve a task
+## Source
 
 1. **What does the agent decide?** One sentence ("which job runs on which machine, in what
    order"). If you cannot say it in one sentence, the task is not formed yet.
@@ -72,7 +74,7 @@ needs no photolithography knowledge". Hiding the rules does not buy `agentic`; i
 domain content that earns `scientifically_grounded`. **The review judges the problem class, not
 whether the data is real.**
 
-## 2. The record catalogue
+## Lane specifics: the record catalogue
 
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.
@@ -83,7 +85,7 @@ set changes for a reason a plant would recognise* — a different month, a diffe
 different site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same
 variant, and the reviewer will say so.
 
-## 3. Source audit: verify, do not trust
+## Lane specifics: source audit
 
 A header is a claim, not a fact. A source passed this step on this lane while being
 undecodable from its headers: the column named `Q` was a label and the column named
@@ -129,7 +131,7 @@ undecodable from its headers: the column named `Q` was a label and the column na
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-## 4. Shape note (the `novel` defence)
+## Lane specifics: shape note
 
 `authoring/NOTES.md` answers the three questions above, then records:
 
@@ -146,7 +148,7 @@ undecodable from its headers: the column named `Q` was a label and the column na
 If a rule cannot be sourced, computed or declared, the decode is a guess and the anchors are
 meaningless.
 
-## 5. Package shape
+## Package
 
 ```powershell
 python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>
@@ -159,7 +161,7 @@ line yourself — a stale name is a `stale-slug` finding and one wasted review s
 The layout is `instruction.md`, `README.md`, `task.toml`, `environment/`, `solution/`,
 `tests/`, `authoring/`.
 
-## 6. Build order: decoder, then four roles
+## Lane specifics: build order
 
 Do not write five files at once. After each one, run `build_instances.py` and look at the
 number it prints; if it cannot print a number, stop and fix that file.
@@ -196,7 +198,7 @@ Then read the numbers you just produced, because they answer a question the gate
 Only when all five print numbers, and that check is settled, do you write the instruction and
 the README.
 
-## 7. Anchors
+## Gate and calibration
 
 `bar = trivial + 0.4 * (reference - trivial)`, per instance, never above the reference and never
 taken from a published result. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar`
@@ -215,7 +217,7 @@ from a deliberately bad plan" trap. So **before building, compute `t/r` for the 
 on your instances.** If it sits outside roughly 1.25–2.5, or if your mechanism-blind solver scores
 more than about 1.3× the reference, the source cannot be packaged honestly — stop.
 
-## 8. The four local gates
+## Local gates
 
 ```
 package                  static  gate/ref  naive   ctrl   disc   note
@@ -230,7 +232,7 @@ litho-fab-nine-tools     ok      1.20      389%    1100   ok     ...
 | `ctrl` | the four role rewards, must read `1100` | the reference or the alternative missed a bar: fix the plan, not the bar |
 | `disc` | the defective plan must exceed the bar on every instance, by at least 1.05x | it passed somewhere: the bar is not testing the mechanism |
 
-## 9. The local review mirror
+## Lane specifics: local review mirror
 
 The five gates prove the package *works*. They never read a sentence, so they cannot tell you
 whether the review will accept it. Our own host runs the same 39 criteria through a Docker
@@ -240,18 +242,18 @@ review in about 40 minutes, and it costs no platform slot:
 python tools/tb200b/local_review.py handoff/algo/stages/c/<task> --slot <short-name>
 ```
 
-Read it exactly like a platform receipt (§10). Two outcomes matter:
+Read it exactly like a platform receipt (Submit). Two outcomes matter:
 
 * A text failure — `well_specified`, `typos`, `instruction_clarity`, `reviewable`,
   `test_instruction_alignment` — is a real bug. It will fail on the platform the same way, so
   fix it now, while it is free.
 * A `difficult` failure is a design signal, not a wording problem: the reviewer is saying a
-  simple greedy clears your bars. Go back to the alternative-vs-reference check in §6.
+  simple greedy clears your bars. Go back to the alternative-vs-reference check in build order.
 
 Budget it honestly: the mirror costs 40 minutes, a platform slot costs 3.5 to 7 hours and is
 gone once spent. Do not submit a package that has not been through the mirror.
 
-## 10. Submit, receipt, ledger
+## Submit, receipt, ledger
 
 ```powershell
 python tools/tb200b/cf_lane_b.py results <run> --output json
