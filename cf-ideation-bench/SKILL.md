@@ -228,6 +228,15 @@ gate = floor(reference + 0.40 * (start - reference))    per instance
 - Every published number (README table, instruction range, `max_routes`) is rendered from
   `authoring/evidence/gate.json`; never retype it.
 
+**The switch date is D-15, not today's rebuild.** Ten tasks were booked before 2026-12-09 evening
+(D-03, D-04, D-05, D-08, D-09, D-10, D-11, D-12, D-13, D-14): they shipped
+`start + 0.40 * (reference - start)`, and they **keep that bar**. Do not rebuild one of them just to
+move it onto the new direction - a rebuild costs the slot's evidence, re-runs the controls against a
+different bar, and can turn a passing alternative into a failing one. Rebuild an old task only when
+that task has its own fix to make. From D-15 on, every new package uses the line above and records
+`formula_direction: "reference_anchored"` in `gate.json`; the old ten record `"trivial_anchored"`.
+`python tools/tb200b/gate_audit.py` tells you which is which from the numbers.
+
 ## Instruction and docs
 
 Write in the instruction: the problem, the five-key schema, legality (capacity per route, every
@@ -307,8 +316,10 @@ python tools/tb200b/pipe_d.py status       # gates / platform run / counted per 
 ```
 
 Counting rule: `format`, `oracle-nop` and `ngrams` passed, `rubrics` has **P0=0 and P1≤2**
-(`scope` ignored), and there is a run id. A local review counts only when it ran all four checks
-and the entry records them; otherwise it is a gate, and the receipt comes from the folder run.
+(`scope` ignored), and there is a run id from a platform folder review. A local review never counts
+as the receipt: that host has no ngrams corpus, so `ngrams` errors there instead of passing
+(D-12 and D-14 are booked that way and carry `evidence_missing: ngrams` until a folder review
+settles them).
 P0 is the nine hard criteria (`scientifically_grounded`,
 `essential_difficulty`, `well_specified`, `solvable`, `verifiable`, `anti_cheat_robustness`,
 `deterministic_reproducible`, `task_security`, `solution_quality`); `difficult`, `novel` and

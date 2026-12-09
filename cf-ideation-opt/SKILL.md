@@ -266,6 +266,11 @@ never hand-copy numbers.
 - `provenance.json`: which paper/benchmark defines the problem, where the
   instances come from, and the licence.
 
+- **Render every gate number from gate.json.** The 2026-12-09 submission shipped README/instruction
+  saying 1.05x while gate.json held 1.10x; a reviewer reading both sees a contradiction and
+  well_specified / 	ask_readme fail. Generate the multiplier, the gate list and the control table
+  from the evidence file instead of typing them.
+
 ## Local gates
 
 Run all four; exit code 0 on every one before submitting:
