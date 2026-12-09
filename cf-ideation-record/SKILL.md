@@ -71,10 +71,31 @@ changes for a reason a plant would recognise* - a different month, a different f
 site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same variant, and
 the reviewer will say so.
 
-**Nothing is measured until it is measured.** Download the bytes, count rows and keys, and run the
-kill test in `Source audit` before a decoder exists: the cheapest honest greedy against a seeded
-search over the same plan space. A flat record dies in an hour there instead of after a build.
+**Nothing is measured until it is measured.** Download the bytes and count rows and keys before a
+decoder exists. Then run the kill test below: it decides whether this record is worth a build at
+all, and a flat record dies here in an hour instead of after a build.
 
+### The kill test: is there room above a greedy?
+
+This is the step that decides whether the source is worth a build, and it has a definition,
+because "greedy versus search" is otherwise unfalsifiable.
+
+* *The greedy* is the strongest plan you can write in one sitting **with no search**: one pass,
+  at most one improvement step (a marginal-cost rule, or a single repair). Write down where you
+  drew that line.
+* *The search* is seeded simulated annealing or iterated local search over the same plan space,
+  at least 10,000 moves, and its result must be stable across **three seeds**. A weak search
+  will "pass" the test on a flat source and send you into a build that cannot work.
+* *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the source
+  is flat - stop, do not write a decoder. Report all three numbers (greedy as stated, greedy
+  with one improvement, search) so the verdict is auditable.
+* *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of it
+  on some instance. Slack is not a feeling: print the slack of every hard constraint under the
+  trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of 700
+  at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal and
+  the source cannot carry `difficult`.
+
+A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
 ## Source audit
 
 A candidate is not a source until it passes the admission test, and it has not been audited until
@@ -139,27 +160,7 @@ does not repeat it.
    stock must close; every foreign key must resolve to a row. One inconsistent total is enough to
    reject a decode, and a header alone will not tell you. If the record ships numbers rounded to
    two decimals, compare with a tolerance of half the last stored digit, not exactly.
-4. **Run the kill test: is there room above a greedy?** This is the step that decides whether the
-   source is worth a build, and it has a definition, because "greedy versus search" is otherwise
-   unfalsifiable.
-
-   * *The greedy* is the strongest plan you can write in one sitting **with no search**: one pass,
-     at most one improvement step (a marginal-cost rule, or a single repair). Write down where you
-     drew that line.
-   * *The search* is seeded simulated annealing or iterated local search over the same plan space,
-     at least 10,000 moves, and its result must be stable across **three seeds**. A weak search
-     will "pass" the test on a flat source and send you into a build that cannot work.
-   * *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the source
-     is flat - stop, do not write a decoder. Report all three numbers (greedy as stated, greedy
-     with one improvement, search) so the verdict is auditable.
-   * *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of it
-     on some instance. Slack is not a feeling: print the slack of every hard constraint under the
-     trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of 700
-     at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal and
-     the source cannot carry `difficult`.
-
-   A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
-5. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
+4. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
 Beyond the four shared fields, a record package also fills `shape`, `what_we_changed`,
