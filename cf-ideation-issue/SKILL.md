@@ -367,6 +367,7 @@ Name the three test signals when you write the grader: **F2P** (the failing sequ
 - [ ] The verifier runs twice in the same container and writes a reward both times.
 - [ ] The diagnosis vocabulary is mutually exclusive and every decoy is provably absent.
 - [ ] `e_gate` exits 0.
+- [ ] After review, at most two P1 criteria remain and each one is a genre verdict (`difficult` / `novel` / `agentic`); every mechanical P1 (`well_specified`, `test_instruction_alignment`, `do_not_modify_enforced`, `instruction_clarity`, `typos`, `resource_configuration`, `*_explanation_quality`, `task_readme`) is fixed before the next submission.
 - [ ] The ledger has the run id and the receipt's P0/P1 lists.
 
 ## References

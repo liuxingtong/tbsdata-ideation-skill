@@ -38,9 +38,10 @@ problem class, not the packaging. Lane B evidence:
 The test: **read the statement, write a "normally good" heuristic, and see if it
 clears the gate.** If it does, the shape is dead. Two levers, both needed:
 
-1. **Gate tightness.** `trivial + 0.4*(reference - trivial)` is too loose when the
-   trivial anchor is weak. The B-lane decision on 2026-12-09 is
-   `gate = 1.10 * reference` (within 10% of the reference). It removed the
+1. **Gate tightness.** `reference + 0.4*(trivial - reference)` is only as tight as the trivial
+   anchor allows: when the trivial plan is far worse than the reference, 40 % of that gap is a wide
+   door and a no-search greedy walks through it. The B-lane answer on 2026-12-09 was
+   `gate = 1.10 * reference` (within 10 % of the reference). It removed the
    "greedy clears the gate" finding, but the tasks still failed as standard
    synthetic problems. Tightening is necessary, not sufficient.
 2. **Problem class.** The model must not be a textbook one. Either the coupling is
@@ -224,9 +225,16 @@ An alternative that beats the reference is fine; it is independent evidence.
 Write the same formula in `instruction.md`, `README.md` and `gate.json`:
 
 ```
-lane default   gate = trivial + alpha * (reference - trivial)   alpha in (0.3, 0.5), default 0.4
-tightened      gate = 1.10 * reference                         (B lane, 2026-12-09)
+lane default   gate = reference + alpha * (trivial - reference)   alpha in (0.3, 0.5), default 0.4
+tightened      gate = 1.10 * reference                         (B lane, 2026-12-09; family stopped)
 ```
+
+The first line is `COMMON.md`'s form and, since 2026-12-09 evening, the only one for new builds: the
+bar sits `alpha` of the gap **above the reference**, so a wider trivial-reference gap buys only
+`alpha` of extra room. Packages built before that switch wrote
+`trivial + alpha * (reference - trivial)` instead, which lands lower on the same gap and is
+therefore looser; their `gate.json` keeps those numbers and carries
+`formula_direction: trivial_anchored`. Do not mix the two inside one batch.
 
 Calibrate through the real `tests/grade.py`, always with three extra probes:
 

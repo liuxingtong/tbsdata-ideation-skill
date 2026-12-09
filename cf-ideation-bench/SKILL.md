@@ -64,7 +64,7 @@ Check them **by downloading and measuring**, never from an abstract or a README.
    sensible starter already optimises the scored objective, the shape is dead on arrival.
 
 Then run the shape test: download five to ten instances, write the starter and a "competent"
-heuristic, and compare against the gate (`start + 0.40*(reference-start)`). If the competent
+heuristic, and compare against the gate (`reference + 0.40*(start - reference)`). If the competent
 heuristic clears the gate on most instances, the source fails the What-fails test and no packaging work will save it.
 
 Candidate list for this lane, with outcomes (do not re-litigate the dead ones):
@@ -217,7 +217,7 @@ independent evidence that the bar is reachable.
 ## Gate and calibration
 
 ```
-gate = floor(start + 0.40 * (reference - start))        per instance
+gate = floor(reference + 0.40 * (start - reference))    per instance
 ```
 
 - `start` — the longest route produced by **the file you ship** as `environment/app/plan.py`.

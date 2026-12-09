@@ -100,17 +100,20 @@ A slack source dies exactly like a synthetic one. This is the cheapest kill ther
 **Second probe, twelve seeds, one command.** Shuffle the order list that feeds the plan defining
 `trivial` and score it with your own grader:
 `python handoff\algo\stages\c\_shared\restart_probe.py <package>`. It prints
-`rho = (t - R) / (t - r)`, the share of the reference's gap a shuffle recovers. A shuffle clears the
-bar iff `rho < alpha`, so `rho < 0.3` builds, `0.3-0.4` builds if alpha is raised above `rho`, and
-`rho >= 0.4` kills the instance **under that objective** - a stronger reference does not help (722
-orders: 1400 annealing moves took the reference 74822 to 72364, `rho` 0.92 to 0.86). The ceiling is
-`alpha < (t - alt) / (t - r)`; an empty window means the package cannot ship, and the limitation
-never goes into `provenance.json` - the reviewer reads it as a recipe.
+`rho = (t - R) / (t - r)`, the share of the reference's gap a shuffle recovers. With
+`bar = r + alpha*(t - r)` a shuffle clears the bar iff `rho >= 1 - alpha`, so the admissible alpha is
+`alpha < 1 - rho`: at the default 0.4, **build only when `rho < 0.6`**. Because alpha never goes
+below 0.3, `rho >= 0.7` kills the instance under that objective however strong the reference is
+(722 orders: 1400 annealing moves took the reference 74822 to 72364, `rho` 0.92 to 0.86 - still
+dead). The limitation never goes into `provenance.json` - the reviewer reads it as a recipe.
 
-**Flat `rho` means the objective is wrong, not the solver.** Move the mechanism into the cost and
-keep the old objective as a hard cap: same 625-order workbook, makespan 74088 / 67094 / 70859
-against bar 71290 (shuffle clears, dead), tool moves 308 / 248 / 405 against bar 278 (shuffle 1.46x
-over, alive). Both rows use the same rows, decode and grader skeleton; only the scalar changes.
+**Flat `rho` wants a different scalar.** Move the mechanism into the cost and keep the old objective
+as a hard cap. Same 625-order workbook, both rows on the canonical bar: makespan 74088 / 67094 /
+70859 against bar 69892 - the shuffle is 1.4 % over, so this row is admissible (`rho` 0.46); tool
+moves 308 / 248 / 405 against bar 272 - a 1.49x miss. Both rows use the same data, decode and grader
+skeleton; only the scalar changes. Under the pre-2026-12-09 gate (`trivial`-anchored, bar 71290) the
+makespan row looked dead, and that is what sent this lane to tool moves: **re-check that pivot
+against the canonical bar before treating the makespan family as closed.**
 
 ## Source audit
 
@@ -276,9 +279,10 @@ route and the reference has to be measured against it.
 
 ## Gate and calibration
 
-`bar = trivial + alpha * (reference - trivial)`, per instance, never above the reference and never
-taken from a published result; `alpha = 0.4` unless the probe above raises it, and never past
-`(t - alt) / (t - r)`. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar` and the
+`bar = reference + alpha * (trivial - reference)`, per instance, never below the reference (the
+reference must pass it) and never taken from a published result; `alpha = 0.4` by default, and the
+restart probe below decides whether that alpha is small enough.
+`authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar` and the
 ratio `bar/reference`, which must stay ≤ 1.9.
 
 **The anchor window, and why it kills sources.** These requirements are not independent — and
@@ -288,14 +292,14 @@ is 1.14×, so the two numbers are not interchangeable):
 
 * the laziness gate wants `naive / reference ≥ 1.25`;
 * the shipped starter must sit *above* the bar, or the starter already passes;
-* the tightness gate wants `bar / reference ≤ 1.9`, and `bar/r = 0.4 + 0.6·(t/r)`, so `t/r ≤ 2.5`;
+* the tightness gate wants `bar / reference ≤ 1.9`, and `bar/r = 0.6 + 0.4·(t/r)`, so `t/r ≤ 3.25`;
 * the discrimination gate wants the defective plan over the bar by 1.05×, so
-  `t/r < ((d/r) / 1.05 − 0.4) / 0.6`, where `d/r` is how well your mechanism-blind solver scores.
+  `t/r < ((d/r) / 1.05 − 0.6) / 0.4`, where `d/r` is how well your mechanism-blind solver scores.
 
 The two upper bounds are the ones that kill sources. With a defective at 1.29× the reference the
-anchor cannot exceed 1.38× the reference; a plan tuned down into that window is the "trivial anchor
+anchor cannot exceed 1.57× the reference; a plan tuned down into that window is the "trivial anchor
 taken from a deliberately bad plan" trap. So **before building, compute `t/r` for the obvious
-one-pass plan on your instances.** If it sits above about 2.5 — or above about 1.4 when your
+one-pass plan on your instances.** If it sits above about 3.25 — or above about 1.57 when your
 mechanism-blind solver is strong — the source cannot be packaged honestly: stop.
 
 ## Instruction and docs
