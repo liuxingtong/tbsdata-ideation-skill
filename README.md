@@ -83,5 +83,19 @@ python tools/tb200b/skill_lint.py --strict
 3. `python tools/tb200b/render_skill_index.py` - regenerates section 3 of `handoff/algo/PLAN-DOC.md`.
 4. `python tools/tb200b/check_skill_doc.py` - every backticked token in a doc gloss must appear in
    that section; a shared gloss that no longer fits one lane needs a note, not a silent exception.
-5. Rebuild the zip (`python tools/tb200b/pack_skills.py`) and republish the page; a stale zip is a
-   second copy that will disagree with the file it was cut from.
+5. `python tools/tb200b/skill_smoke.py --check` - every command the skill tells a lane to run must
+   still resolve, and every `tools/` script must still start.
+6. Rebuild the zips (`python tools/tb200b/pack_skills.py --bundle`) and republish the page; a stale
+   zip is a second copy that will disagree with the file it was cut from.
+
+## Shipping the set as one file
+
+`python tools/tb200b/pack_skills.py --bundle` also writes `skills/lane-skills.zip`: the four
+directories, this note, and a `VERSION.txt` with the cut date, the commit and each skill's line and
+section count. It is **generated** - the four directories stay the only source, and the bundle is
+re-cut and byte-compared by the same command that cuts the per-skill zips, so it cannot drift without
+the tool saying so.
+
+Four separate skills remain the working form. One merged skill would have to re-create the ownership
+question this skeleton exists to settle (which section is shared, which is a lane's), and it would
+put four lanes' evidence in one file that every lane edits.
