@@ -17,10 +17,8 @@ the verifier recomputes, and a textbook solver does not already clear the bar.
 **Do not use when** the optimum is known (that is an answer-matching task), the task needs network
 or GPU, or a single textbook solver already clears the bar.
 
-The sections are the work order: **mine a suite, audit it, build the package, isolate the starter,
-write the grader, fill the four control roles, fix the gate, write the docs, pass the four local
-gates, run the local review, submit, read the receipt, record the ledger.** `Batch loop` drives the
-repeat; `Scale and ceilings` says when to stop.
+The sections are the work order, top to bottom. `Batch loop` drives the repeat; `Scale and
+ceilings` says when to stop.
 
 ## What fails
 

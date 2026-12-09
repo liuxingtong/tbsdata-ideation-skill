@@ -18,11 +18,9 @@ can generate the instances ourselves, and when the objective is one number the v
 MAPF/join/FJSP), when the instances are a public contest set, or when a straightforward heuristic
 written from the statement clears the gate.
 
-The sections are the work order: **mine a source, audit it, package it, isolate the starter, write
-the grader, fill the four control roles, fix the gate, write the docs, pass the local gates, run the
-local review, submit, read the receipt, record the ledger.** `Batch loop` and `Receipt failures`
-take over once you are running several tasks at a time; `Pitfalls` and `Checklist` are the last
-read before a slot is spent.
+The sections are the work order, top to bottom. `Batch loop` and `Receipt failures` take over once
+you run several tasks at a time; `Pitfalls` and `Checklist` are the last read before a slot is
+spent.
 
 ## What fails
 
@@ -99,11 +97,8 @@ accepted or rejected. Applying the admission test in `Source audit` to a candida
 skipping it costs a review slot and a week.
 
 **Shape test, before building.** Write the "normally good" heuristic from the paper's model and
-measure it against the gate. If it clears the gate, the source is not hard enough. Measured here: a
-one-line "plan the agent whose own goal is nearest first" ordering matched the reference on 8 of 8
-hidden instances of the accepted MAPF task, while the input-order baseline was 2.4x worse. That is
-why `What fails` asks for the strongest one-line heuristic to be recorded in
-`authoring/evidence/gate.json` as `strongest_heuristic` and to clear the gate.
+measure it against the gate. If it clears the gate, the source is not hard enough - `What fails`
+has the measured case, and the `strongest_heuristic` field it asks you to record.
 
 ## Source audit
 

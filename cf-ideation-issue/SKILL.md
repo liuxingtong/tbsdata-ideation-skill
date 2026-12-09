@@ -16,10 +16,8 @@ container, or when a defect injected into a measurement pipeline can be shaped t
 **Do not use when** the failure needs the network, a GPU or a privileged container, when the fix is
 a timeout or a retry, or when reproduction is a coin flip.
 
-The sections are the work order: **mine a defect, audit it, choose the shape, scaffold the package,
-isolate the starter, write the grader, generate truth and the control routes, fix the gate, write
-the docs, pass the local gates, run the local review, submit, read the receipt, record the ledger.**
-`Batch loop` and `Receipt failures` take over once you are running several tasks at a time.
+The sections are the work order, top to bottom. `Batch loop` and `Receipt failures` take over once
+you are running several tasks at a time.
 
 ## What fails
 

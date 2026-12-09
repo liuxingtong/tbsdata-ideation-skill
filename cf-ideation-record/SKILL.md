@@ -18,11 +18,8 @@ recompute the objective.
 **Do not use this** when the task needs the network, a GPU or a model at scoring time, when there is
 a single known answer to compare against, or when the work is analysis rather than a decision.
 
-The sections are the work order: **mine a record, audit it, package it, isolate the starter, write
-the decoder and the four roles, anchor the gate, write the docs, pass the five gates, run the local
-review mirror, submit, read the receipt, record the ledger.** `What fails` carries the ten steps
-with their commands; `Batch loop` and `Receipt failures` take over once you run several tasks at a
-time.
+The sections are the work order, top to bottom. `What fails` carries the ten steps with their
+commands; `Batch loop` and `Receipt failures` take over once you run several tasks at a time.
 
 ## What fails
 
@@ -165,10 +162,9 @@ does not repeat it.
 5. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-The audit's output is `provenance.json`. Every field has to be filled, not just the ones you
-enjoy: `shape`, `source` (name, version, DOI/URL, mirror, licence or the explicit "no formal
-grant", instances and byte sizes), `what_we_changed`, `why_not_textbook`, `conventions`,
-`measured`, `truth`, `determinism`.
+Beyond the four shared fields, a record package also fills `shape`, `what_we_changed`,
+`why_not_textbook`, `truth` and `determinism` in `provenance.json` - every field, not just the ones
+you enjoy.
 
 When the source is a bare dataset with no paper there is no rule text to cite, and `conventions`
 then means the consistency check that forces the reading, with its result ("taking column 6 closes
