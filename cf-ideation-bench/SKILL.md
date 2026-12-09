@@ -354,6 +354,9 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
 
 ## 16. One-task checklist
 
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+
+
 Run this top to bottom; each line has a command or a file to open.
 
 - [ ] Source passes the five tests in §1; the instances you plan to use are absent from every

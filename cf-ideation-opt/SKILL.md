@@ -243,6 +243,9 @@ increment; never reuse one.
 
 ## Checklist before you submit
 
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+
+
 - [ ] `provenance.json` names the paper and the instance source; the instruction never does.
 - [ ] The natural greedy (nearest neighbour, due-date order, ratio sort) scores 0 on at least one
       graded instance - measured, not assumed.

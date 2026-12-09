@@ -170,6 +170,11 @@ Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, 
 
 ## Definition of done
 
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+
+Name the three test signals when you write the grader: **F2P** (the failing sequence now passes), **M2P** (the new contract cases pass) and **P2P** (the regressions still pass). The original buggy file is this lane's no-op and must score 0.
+
+
 - [ ] The shipped code scores 0 on every scenario, 20 runs out of 20.
 - [ ] The reference and the alternative score 1, 20 out of 20.
 - [ ] `static` and `fabricator` score 0.

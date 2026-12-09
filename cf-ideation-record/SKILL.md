@@ -207,6 +207,9 @@ them fails, change the problem class; do not reword the instruction.
 
 ## Before you submit: check the numbers
 
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+
+
 Four of the last four reviews on this lane failed on "the document contradicts the data", and
 each time three to six criteria fell together (`well_specified` P0, `typos`,
 `instruction_clarity`, `test_instruction_alignment`, `reviewable`, and the two explanation
