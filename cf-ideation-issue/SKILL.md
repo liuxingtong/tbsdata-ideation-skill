@@ -80,9 +80,7 @@ the `novel` defence, and it belongs in `provenance.json`, not in the instruction
 
 Pick one before writing code; half of the grader depends on it.
 
-## Scaffold
-
-```bash
+**Scaffold.** ```bash
 cp -r handoff/sysdebug/stages/e/rtd-lead-cache handoff/sysdebug/stages/e/<new-task>
 python handoff/sysdebug/stages/e/_notes/e_gate.py handoff/sysdebug/stages/e/<new-task> --quick
 ```
@@ -100,6 +98,7 @@ The layout you must end up with:
 ```
 
 Change the data model, the reference fix, the diagnosis vocabulary and the docs. Keep the harness.
+
 
 ## Starter isolation
 
@@ -183,6 +182,12 @@ sh skills/cf-ideation-issue/verify.sh <task>
 ```
 
 This runs `e_gate.py`: hygiene, preflight, controls, lint, visibility, replay of every route 20 times, and the CTRF check. Exit code 0 means every gate is green.
+
+The `lint` gate also runs `_notes/doc_lint.py`, which catches the text defects that cost most receipts:
+a count word that disagrees with the CSVs or `truth.json`, a tolerance claim that disagrees with truth,
+a relative path in the instruction, and a hint in an agent-visible file (`must not enter the fit`,
+`the pipeline is supposed to`, an enumeration of non-repairs). Run it alone with
+`python handoff/sysdebug/stages/e/_notes/doc_lint.py --all`.
 
 | Symptom | Fix |
 |---|---|

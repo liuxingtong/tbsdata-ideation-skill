@@ -131,27 +131,17 @@ undecodable from its headers: the column named `Q` was a label and the column na
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-## Shape note
+The audit's output is `provenance.json`. Every field has to be filled, not just the
+ones you enjoy: `shape`, `source` (name, version, DOI/URL, mirror, licence or the explicit
+"no formal grant", instances and byte sizes), `what_we_changed`, `why_not_textbook`,
+`conventions`, `measured`, `truth`, `determinism`.
 
-Write it **inside `authoring/provenance/provenance.json`**, not as a loose `NOTES.md`: a file at
-the `authoring/` root is flagged by preflight as `authoring-loose`, and one reviewer treated it as
-`no_extraneous_files`. Use these fields:
-
-* `shape` — the task in one sentence;
-* `source` — name, version, DOI or URL, the mirror if there is one, licence (or "no formal licence
-  grant"), the instances used and their byte sizes;
-* `what_we_changed` — what is ours: objective, delivery format, decode, anchors, budget;
-* `why_not_textbook` — the coupling that makes the problem a research problem;
-* `conventions` — every rule the source leaves open, especially "tools free on any machine at
-  time 0", tie-breaks and rounding, plus where a decode rule comes from: the page and section of
-  the publication, **or**, when the source is a bare dataset with no paper, the consistency check
-  that forces the reading and its result ("taking column 6 as the quantity closes the stock balance
-  in 11,004 of 11,004 cells; column 5 leaves 2,689 negative");
-* `measured` — the counts and ranges your documents quote, per instance;
-* `truth` and `determinism` — how truth is regenerated and why the reward repeats.
-
-If a rule cannot be sourced, computed or declared, the decode is a guess and the anchors are
-meaningless.
+`conventions` is the one that decides whether the task is well posed: every rule the source
+leaves open - what is free at time 0, ties, rounding - and where the reading comes from.
+When the source is a bare dataset with no paper, that means the consistency check that
+forces the reading and its result ("taking column 6 closes the stock balance in 11,004 of
+11,004 cells; column 5 leaves 2,689 negative"). If a rule cannot be sourced, computed or
+declared, the decode is a guess and the anchors are meaningless.
 
 ## Package
 
@@ -159,29 +149,19 @@ meaningless.
 python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>
 ```
 
-It copies the skeleton from `litho-fab-scheduling` and rewrites `task.toml` so that
-`name = "terminal-bench-science/<name>"`. If you copy a package by hand instead, change that
-line yourself — a stale name is a `stale-slug` finding and one wasted review slot.
+It copies the skeleton from `litho-fab-scheduling` and rewrites three things that otherwise cost a
+review slot each: `task.toml`'s `name`, the tool name inside the shipped `tests/grade.py`
+(`"tool": {"name": ...}` — no gate looks for it), and the `README.md` / `instruction.md` lines in
+`environment/.dockerignore`, where a bare `README.md` can shadow the `environment/app/README.md`
+that the Dockerfile copies into the image.
+
+If you copy a package by hand instead, check all three yourself. A stale `task.toml` name is a
+`stale-slug` finding.
 
 The layout is `instruction.md`, `README.md`, `task.toml`, `environment/`, `solution/`,
 `tests/`, `authoring/`.
 
-## Starter isolation
-
-Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already
-cost review slots:
-
-- the reference implementation itself, or a comment that describes it;
-- a helper that encodes the scoring (a benchmark script that calls the *solution* rather than the
-  *objective* is a leak; calling the objective is the point);
-- the fixture with the answer filled in, or a log from a passing run.
-
-The rule: the agent-visible tree must be enough to **attempt** the task and not enough to **shortcut**
-it. `visibility_check.py` catches the blunt cases; grep for the upstream patch text for the rest.
-
-## Build order
-
-Do not write five files at once. After each one, run `build_instances.py` and look at the
+**Build order.** Do not write five files at once. After each one, run `build_instances.py` and look at the
 number it prints; if it cannot print a number, stop and fix that file.
 
 1. **Decoder** — `score_one(instance, plan) -> float` in `tests/grade.py`. First make the
@@ -215,6 +195,20 @@ Then read the numbers you just produced, because they answer a question the gate
 
 Only when all five print numbers, and that check is settled, do you write the instruction and
 the README.
+
+
+## Starter isolation
+
+Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already
+cost review slots:
+
+- the reference implementation itself, or a comment that describes it;
+- a helper that encodes the scoring (a benchmark script that calls the *solution* rather than the
+  *objective* is a leak; calling the objective is the point);
+- the fixture with the answer filled in, or a log from a passing run.
+
+The rule: the agent-visible tree must be enough to **attempt** the task and not enough to **shortcut**
+it. `visibility_check.py` catches the blunt cases; grep for the upstream patch text for the rest.
 
 ## Grader and isolation
 
