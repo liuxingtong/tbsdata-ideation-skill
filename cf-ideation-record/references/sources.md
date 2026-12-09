@@ -23,7 +23,6 @@ Entry rules — a source must satisfy all of them before anything is built:
 
 | source | size | why it is not a textbook exercise | risk |
 |---|---|---|---|
-| Deep-aisle shuttle warehouse (Zenodo 18229759, CC-BY-4.0) | 1,077,248 B `.accdb`: 132 periods, 700 aisles, 368 production rows, 1257 demand rows | a deep aisle holds one SKU, so a wrong placement forces reshuffling; two-sided picking makes the cost depend on where the item will be fetched | single station, so variants can only be cut by time; the `.accdb` needs a parser |
 | TU Wien industrial inspection lab (TLSP) | 780,049 B: 30 instances, 4 XML files each | RCPSP with task merging, equipment-group calendars and technician qualifications | may be judged an RCPSP variant; licence not stated on the page |
 
 The record 8110281 also lists 502-place layouts, but the shipped zip carries only the 22-place
@@ -33,6 +32,7 @@ small set, so a larger scale-up would have to be synthesised — which defeats t
 
 | source | why |
 |---|---|
+| deep-aisle shuttle warehouse (Zenodo 18229759, CC-BY-4.0) | audited 2026-12-09: 1,077,248 B, 13 tables, parses with `pyodbc` + the 64-bit Access driver. Rejected because **capacity never binds**: the homogeneity-constrained minimum is 561–587 lanes of 700 at every one of 131 periods (≥113 free), so a one-line greedy attains the per-period floor and reshuffles can be held at 0. No cost, distance, time or published optimum exists in any table. Also: the column named `Q` is a label and `item_WEEK` is the quantity — a decoder written to the header would have been silently wrong |
 | CVRPLIB X, Taillard job shop | named benchmarks with published optima → `novel` fails (measured) |
 | train shunting benchmark | PDF only, no instance data |
 | shipyard block assembly, one industrial case | metadata record, zero files |

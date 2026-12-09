@@ -17,13 +17,13 @@ script can recompute the objective.
 there is a single known answer to compare against, or when the work is analysis rather than a
 decision.
 
-## The nine steps
+## The ten steps
 
 | # | Do | Command | Green when | If it fails |
 |---|---|---|---|---|
 | 1 | Decide whether the source can carry a task | the three questions in §1 | you can answer all three in one sentence each | change source, do not force it |
-| 2 | Pick the source | checklist in `references/sources.md` | real records, ≤50 MB, recomputable objective, enough for 4+ variants | change source |
-| 3 | Verify the source | download it, unzip, count rows | you have seen the header and the row count yourself | treat it as absent |
+| 2 | Pick the source | checklist in `references/sources.md` | real records, ≤50 MB, recomputable objective, 3+ honest variants | change source |
+| 3 | Audit the source | the six checks in §3 | the totals reconcile and the binding constraint actually binds | treat it as absent |
 | 4 | Fix the shape | write `authoring/NOTES.md` (§4) | three sentences plus the decode notes | do not build the package |
 | 5 | Create the package | `python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>` | the tree matches a package that already passed | copy `litho-fab-nine-tools` instead |
 | 6 | Write decoder and four roles | the order in §6 | each one prints a number | see §6 |
@@ -55,22 +55,53 @@ same local gates. **The review judges the problem class, not whether the data is
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.
 
-## 3. Verify, do not trust
+A source that honestly supports **three** instance families is enough. Do not manufacture a
+fourth by twiddling constants; that is padding, and the reviewer says so.
 
-Download the data, unzip it, print the header and the row count. A source that "should" contain
-the matrix usually does not. Check the licence string at the same time — it has to survive into
-`authoring/provenance/provenance.json`.
+## 3. Verify the source — this is a data audit, not a glance
+
+A header is a claim, not a fact. A source passed this step on this lane while being
+undecodable from its headers: the column named `Q` was a label and the column named
+`item_WEEK` held the quantity. Nothing below is optional.
+
+1. **Download it and record bytes and checksum.** Compare against the record. Take the licence
+   from the record's metadata API, not from the abstract, and carry the string into
+   `authoring/provenance/provenance.json`.
+2. **Open it with the right parser.** Archives, `.xlsx`, `.sqlite`, `.accdb`, space-separated
+   CSVs all arrive on this lane. For Access the ODBC driver bitness must match the Python
+   bitness; when it does not, the error reads "data source name not found", not "wrong
+   architecture". Try in order: native library, ODBC, LibreOffice conversion, pure-python
+   parser — and record which one worked.
+3. **Profile every table**, not just the first: rows, columns, the first rows of each, and what
+   each column means *as the data forces it*. This is a step in the runbook because the third
+   question cannot be answered without it.
+4. **Reconcile totals and keys across tables.** Sum production, sum demand, initial stock and
+   final stock must close; every foreign key must resolve to a row. One inconsistent total is
+   enough to reject a decode, and a header alone will not tell you.
+5. **Test whether the hard constraint actually binds.** Take the trivial plan and print the
+   slack of every hard constraint (free capacity, free places, free machines). If the binding
+   constraint has enormous slack everywhere — 113 free lanes out of 700 at every one of 131
+   periods — then every objective the data can express is attained by a one-line greedy, and
+   the source cannot carry `difficult`. Stop here; this is the cheapest kill there is.
+6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
+   co-refer but do not, sentinel values that look like data.
 
 ## 4. The shape note
 
 `authoring/NOTES.md` answers the three questions above, then records:
 
-* the page or section each decode rule comes from, with the page number;
-* every convention you had to invent because the publication leaves it open, and the sentence
+* where each decode rule comes from: the page and section of the publication, **or**, when the
+  source is a bare dataset with no paper, the consistency check that forces the reading and its
+  result ("taking column 6 as the quantity closes the stock balance in 11,004 of 11,004 cells;
+  column 5 leaves 2,689 negative");
+* every convention you had to invent because the source leaves it open, with the sentence
   "this is ours, not the authors'";
-* which published scenarios you measured and dropped, and the number that killed them.
+* which scenarios you measured and dropped, and the number that killed them;
+* if the record ships no objective, which objective you chose, what it measures, and why it is
+  not flat.
 
-If a rule cannot be sourced or declared, the decode is a guess and the anchors are meaningless.
+If a rule cannot be sourced, computed or declared, the decode is a guess and the anchors are
+meaningless.
 
 ## 5. Create the package
 
@@ -194,6 +225,23 @@ Only two sources of numbers are allowed: `gate.json` / `controls.json`, or a val
 from the data in front of you. Anything recalled is wrong. State one fact in one place; the same
 count written in four files is three chances to miss an edit.
 
+### The instruction states rules, never hints
+
+A reviewer reads the instruction as a contract and will strip anything that teaches the answer.
+Four things have failed on this lane:
+
+* **Describing the shipped anchor step by step**, including its tie-breaks. That is the anchor's
+  definition, not the contract: it belongs in the README, under the reference-solution section.
+* **Hinting at the mechanism** — "a coil put in an upper place above a coil still to be fetched
+  costs two extra moves" is the answer to the puzzle.
+* **Narrating data statistics** the solver can read off `instances.json`: counts, ranges,
+  distributions. State the schema, not the summary.
+* **A legality rule the grader does not implement.** An unenforced rule is a false promise and
+  fails `test_instruction_alignment`; worse, if your own reference breaks the rule, it also
+  fails `well_specified`. Before submitting, walk each legality bullet and point at the line of
+  `tests/grade.py` that enforces it. If there is no such line, delete the bullet or write the
+  check.
+
 ## The grader must do these six things
 
 1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
@@ -208,6 +256,8 @@ count written in four files is three chances to miss an edit.
 
 | Trap | Cost |
 |---|---|
+| a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the audit in §3 kills it in an hour |
+| a header that lies (the column named `Q` was a label, `item_WEEK` held the quantity) | a decoder written to the header compiles and is silently wrong; reconcile totals instead |
 | a Dockerfile `COPY` of a file that does not exist | two image builds of 1.5–2.2 h each, run wasted (gate 1 now checks it) |
 | machine count in the text disagreeing with the data | one run: `well_specified` P0 + `typos` + `instruction_clarity` |
 | README quoting control numbers from an older engine | one run: `reviewable` + both explanation criteria |

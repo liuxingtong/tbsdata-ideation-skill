@@ -84,9 +84,12 @@ three in the public split. Feed its `sids_public` / `sids_hidden` straight into 
 | degenerate or `margin < 1%` | 22 |
 | unused in the 1,300–2,800 band | about 20 (six consumed by D-11) |
 
-The old margins understate what the current engine can do: a "rare-move rescue" added on
-2026-12-09 raised XL-n6034 from `ref == start` to `ref = 2,923` and XL-n5174 from 2,818 to 2,157.
-Re-pool the unused ids before concluding that an instance is flat.
+The old margins understate what the current engine can do on **capacity-saturated** instances: a
+"rare-move rescue" added on 2026-12-09 raised XL-n6034 from `ref == start` to `ref = 2,923` and
+XL-n5174 from 2,818 to 2,157. It does **not** rescue instances where Clarke-Wright already balances
+the route lengths well: re-pooling twelve unused instances with the patched engine produced margins
+of 0.3–1.5% (best: XL-n4635 at 1.5%), so those are genuinely flat rather than mis-measured.
+Re-pool before concluding, but expect most of the remaining XL stock to be flat.
 
 ## 6. Memory and size
 

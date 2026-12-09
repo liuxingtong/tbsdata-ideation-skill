@@ -348,7 +348,9 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
    same problem again. The only real fix is changing the objective or the benchmark.
 3. **Reviewer variance.** The same shape got P1=0 on D-08 and P1=1 on D-05.
 4. **Throughput.** Instance supply is the ceiling: see `references/instances.md` for the current
-   inventory. XL is nearly used up; X (n≤1,001) can carry a few more tasks.
+   inventory. XL is nearly used up — after the engine fix, twelve re-pooled leftovers sat at
+   0.3–1.5% margin, so only a few more tasks are worth building. X (n≤1,001) can carry a few more,
+   but a textbook solver gets closer on small instances.
 
 ## 16. One-task checklist
 
