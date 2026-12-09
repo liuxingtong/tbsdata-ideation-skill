@@ -102,12 +102,18 @@ put four lanes' evidence in one file that every lane edits.
 
 ## This directory also has its own repository
 
-`skills/` is mirrored to `../tb200b-lane-skills` by `python tools/tb200b/mirror_skills.py`: it cuts
-this directory out of the main history (`git subtree split --prefix=skills`) and fast-forwards the
-mirror to that commit. The mirror therefore carries **every commit that touched these files**, not
-just release snapshots, and the two cannot disagree about content - only about how many commits ago
-the last cut happened (`mirror_skills.py --check` says which).
+Online: **https://github.com/liuxingtong/tbsdata-ideation-skill** (local mirror at
+`../tb200b-lane-skills`, tag `v2026.12.09` marks the first cut).
 
-The main repo stays the source. Do not edit the mirror: the next `--check`/sync will overwrite it.
-The mirror only ever sees committed states, because `subtree split` rewrites commits - commit here
-first, then mirror.
+`skills/` is mirrored there by `python tools/tb200b/mirror_skills.py`: it cuts this directory out of
+the main history (`git subtree split --prefix=skills`), fast-forwards the mirror to that commit, and
+with `--push` sends it to GitHub. The mirror therefore carries **every commit that touched these
+files**, not just release snapshots, and the two cannot disagree about content - only about how many
+commits ago the last cut happened (`--check` says which).
+
+The main repo stays the source. Do not edit the mirror: the next sync overwrites it. The mirror only
+ever sees committed states, because `subtree split` rewrites commits - commit here first, then mirror:
+
+```powershell
+python tools/tb200b/mirror_skills.py --push
+```
