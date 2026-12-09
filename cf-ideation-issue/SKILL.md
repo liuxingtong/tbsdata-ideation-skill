@@ -299,6 +299,16 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
+**How this lane counts (user ruling, 2026-12-09).** An entry counts when it carries `counted: true`
+and a platform run whose `format`, `oracle-nop` and `ngrams` passed. For this lane the P0 exemption
+covers `scientifically_grounded` - a reviewer will keep failing a defect-repair task for not being a
+research result, and that is a genre judgement, not a defect in the package. **P1 is recorded, not
+capped**: write the exact `p1_items` into the entry, and fix the contract ones
+(`test_instruction_alignment`, `do_not_modify_enforced`, `outcome_verified`, `task_readme`,
+`verification_explanation_quality`) at the next resubmission - they are wording and checks, not the
+shape of the task. The eight slots booked this way are listed in the plan doc, so nobody has to
+infer the rule from a ledger.
+
 ## Batch loop
 
 A batch is always the same loop: pick N unused sources, measure the anchors, build, pass the four
