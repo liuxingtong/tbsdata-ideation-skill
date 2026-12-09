@@ -3,7 +3,7 @@
 Ledger: `handoff/algo/ledger-d.json` (`entries` = counted, `in_flight` = queued runs).
 Counting rule: `format`, `oracle-nop`, `ngrams` passed + `rubrics` P0=0, P1≤2 + a run id.
 
-## 1. Counted (as of 2026-12-09 11:00)
+## 1. Counted (as of 2026-12-09 20:05, 13 entries)
 
 | slot | package | source | run | P0 | P1 | verdict |
 |---|---|---|---|---|---|---|
@@ -15,6 +15,10 @@ Counting rule: `format`, `oracle-nop`, `ngrams` passed + `rubrics` P0=0, P1≤2 
 | D-09 | xl-cvrp-3000-b-bottleneck | local review | run-fb887b0b6aef | 0 | 0 | all passed |
 | D-09 | xl-cvrp-3000-b-bottleneck | **platform** | run-9f1bd6ead651 | 0 | 1 | `difficult` |
 | D-10 | xl-cvrp-8000-bottleneck | local review | run-1e0eae0dd99c | 0 | 0 | all passed |
+| D-11 | xl-cvrp-1800-bottleneck | **platform** | run-22c14846e0c3 | 0 | 0 | **all four checks passed** |
+| D-12 | xl-cvrp-6500-bottleneck | local review | run-45f0e1959464 | 0 | 0 | 38/38 rubric criteria pass (ngrams unavailable on the host) |
+| D-13 | xl-cvrp-3200-bottleneck | local review | run-aba84670910f | 0 | 0 | 0 failing checks |
+| D-14 | xl-cvrp-7000-bottleneck | local review | run-a564ff2c12b3 | 0 | 1 | `difficult` |
 
 How to read it:
 
