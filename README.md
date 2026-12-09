@@ -81,5 +81,7 @@ python tools/tb200b/skill_lint.py --strict
 1. Edit `skills/<skill>/SKILL.md`.
 2. `python tools/tb200b/skill_lint.py --strict` - fix every finding, do not add an exception.
 3. `python tools/tb200b/render_skill_index.py` - regenerates section 3 of `handoff/algo/PLAN-DOC.md`.
-4. Rebuild the zip (`skills/<skill>.zip`) and republish the page; a stale zip is a second copy that
-   will disagree with the file it was cut from.
+4. `python tools/tb200b/check_skill_doc.py` - every backticked token in a doc gloss must appear in
+   that section; a shared gloss that no longer fits one lane needs a note, not a silent exception.
+5. Rebuild the zip (`python tools/tb200b/pack_skills.py`) and republish the page; a stale zip is a
+   second copy that will disagree with the file it was cut from.
