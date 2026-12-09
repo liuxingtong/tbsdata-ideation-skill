@@ -7,33 +7,22 @@ description: Build a CosmosForge/TB200 optimisation task whose instances are rea
 
 ## Map
 
-| Stage | Section |
-|---|---|
-| The ten steps, in order | 0 |
-| Source: does this record deserve a task | 1 |
-| The record catalogue | 2 |
-| Source audit: verify, do not trust | 3 |
-| Shape note (the `novel` defence) | 4 |
-| Package shape | 5 |
-| Build order: decoder, then roles | 6 |
-| Anchors | 7 |
-| Local gates | 8 |
-| Local review mirror | 9 |
-| Submit, receipt, ledger | 10 |
-| Pitfalls, checklist | Pitfalls, Checklist |
+The task shape you are building: the agent gets a folder of real recorded data, delivers one `.py`
+file, and is scored on the objective value of the plan it produces, against a hidden per-instance
+bar.
 
+**Use this** when the data is a real record (a plant's published benchmark, a recorded trace, an
+operational dataset), the decision is one well-defined optimisation, and a deterministic script can
+recompute the objective.
 
-The task shape you are building: the agent gets a folder of real recorded data, delivers one
-`.py` file, and is scored on the objective value of the plan it produces, against a hidden
-per-instance bar.
+**Do not use this** when the task needs the network, a GPU or a model at scoring time, when there is
+a single known answer to compare against, or when the work is analysis rather than a decision.
 
-**Use this** when the data is a real record (a plant's published benchmark, a recorded trace,
-an operational dataset), the decision is one well-defined optimisation, and a deterministic
-script can recompute the objective.
-
-**Do not use this** when the task needs the network, a GPU or a model at scoring time, when
-there is a single known answer to compare against, or when the work is analysis rather than a
-decision.
+The sections are the work order: **mine a record, audit it, package it, isolate the starter, write
+the decoder and the four roles, anchor the gate, write the docs, pass the five gates, run the local
+review mirror, submit, read the receipt, record the ledger.** `What fails` carries the ten steps
+with their commands; `Batch loop` and `Receipt failures` take over once you run several tasks at a
+time.
 
 ## What fails
 
@@ -41,107 +30,150 @@ decision.
 
 | # | Do | Command | Green when | If it fails |
 |---|---|---|---|---|
-| 1 | Decide whether the source can carry a task | the three questions in Source | you can answer all three in one sentence each | change source, do not force it |
+| 1 | Decide whether the source can carry a task | the three questions in `Record mining` | you can answer all three in one sentence each | change source, do not force it |
 | 2 | Pick the source | checklist in `references/sources.md` | real records, ≤50 MB, recomputable objective, 3+ honest variants | change source |
-| 3 | Audit the source | the six checks in the source audit | the totals reconcile and the binding constraint actually binds | treat it as absent |
-| 4 | Fix the shape | write `authoring/NOTES.md` (shape note) | three sentences plus the decode notes | do not build the package |
+| 3 | Audit the source | `Source audit`, and the record checks under it | the totals reconcile and the binding constraint actually binds | treat it as absent |
+| 4 | Fix the shape | write the `why_not_textbook` paragraph into `authoring/provenance/provenance.json` | three sentences plus the decode notes | do not build the package |
 | 5 | Create the package | `python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>` | the tree matches a package that already passed | copy `litho-fab-nine-tools` instead |
-| 6 | Write decoder and four roles | the order in build order | each one prints a number | see build order |
+| 6 | Write decoder and four roles | the order in `Package`, under build order | each one prints a number | see build order |
 | 7 | Fix the anchors | `python <pkg>/authoring/provenance/build_instances.py` | prints `trivial < reference`, bar in between | the decoder or the reference is wrong |
 | 8 | Pass the five gates | `powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-record\verify.ps1 <task>` | five columns `ok`, last line `0 not ready`, exit 0 | table in Local gates |
-| 9 | Run the local review mirror | `python tools/tb200b/local_review.py handoff/algo/stages/c/<task> --slot <short-name>` | no `fail` except a shape criterion you decided to accept | text failures: fix them (§9) |
-| 10 | Submit, then read the receipt | `python tools/tb200b/send.py handoff/algo/stages/c algo-c-b<N> <task>` | 39 criteria with P0 = 0 and P1 ≤ 2 | read the `explanation`, not the `outcome` (§10) |
+| 9 | Run the local review mirror | `python tools/tb200b/local_review.py handoff/algo/stages/c/<task> --slot <short-name>` | no `fail` except a shape criterion you decided to accept | text failures: fix them (`Local review`) |
+| 10 | Submit, then read the receipt | `python tools/tb200b/send.py handoff/algo/stages/c algo-c-b<N> <task>` | 39 criteria with P0 = 0 and P1 ≤ 2 | read the `explanation`, not the `outcome` (`Submit, receipt, ledger`) |
 
 Use a label (`algo-c-b<N>`) that has never been used before. The remote folder is
 `<label>-<date>`, and the label is the only thing that keeps two runs apart.
 
-## Source
-
-1. **What does the agent decide?** One sentence ("which job runs on which machine, in what
-   order"). If you cannot say it in one sentence, the task is not formed yet.
-2. **Which coupling belongs to this operation and is absent from the textbook version?** A
-   shared transport resource, a two-layer stack that blocks itself, a deep aisle where the same
-   SKU must be adjacent. Without one, the review fails `novel` and `difficult`.
-3. **How does the grader compute the number?** One deterministic function of the delivered
-   plan and the data. No clock, no network, no model, ties broken in a documented order.
-
-Measured on this lane: VRPTW on real Amazon routes failed `novel`/`difficult`/`agentic`; a
-trace-replay task failed them as "a small precedence heuristic"; fab scheduling with reticle
-and pod transport passed all 39. The same fab problem with its decode **hidden** behind a
-compiled dispatcher failed five: the reviewer called it "generic black-box combinatorial
-optimisation: read JSON, implement a decoder, run a local search … a competent generalist
-needs no photolithography knowledge". Hiding the rules does not buy `agentic`; it strips the
-domain content that earns `scientifically_grounded`. **The review judges the problem class, not
-whether the data is real.**
-
 ## Record mining
 
-`references/sources.md` holds the ledger: what we used, what is verified and not built yet,
-and what is dead. Read it before searching, so you do not re-test a rejected source.
+`references/sources.md` holds the ledger: what we used, what is verified and not built yet, and
+what is dead. Read it before searching, so you do not re-test a rejected source.
 
-A source that honestly supports **three** instance families is enough. Do not manufacture a
-fourth by twiddling constants. The test for distinctness: *a variant counts only if the feasible
-set changes for a reason a plant would recognise* — a different month, a different fleet, a
-different site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same
-variant, and the reviewer will say so.
+A record deserves a task only if the record itself can carry one. Three questions, one sentence
+each:
+
+1. **What does the agent decide?** ("which job runs on which machine, in what order"). If you
+   cannot say it in one sentence, the task is not formed yet.
+2. **Which coupling belongs to this operation and is absent from the textbook version?** A shared
+   transport resource, a two-layer stack that blocks itself, a deep aisle where the same SKU must
+   be adjacent. Without one, the review fails `novel` and `difficult`.
+3. **How does the grader compute the number?** One deterministic function of the delivered plan and
+   the data. No clock, no network, no model, ties broken in a documented order.
+
+Measured on this lane: VRPTW on real Amazon routes failed `novel`/`difficult`/`agentic`; a
+trace-replay task failed them as "a small precedence heuristic"; fab scheduling with reticle and pod
+transport passed all 39. The same fab problem with its decode **hidden** behind a compiled
+dispatcher failed five: the reviewer called it "generic black-box combinatorial optimisation: read
+JSON, implement a decoder, run a local search - a competent generalist needs no photolithography
+knowledge". Hiding the rules does not buy `agentic`; it strips the domain content that earns
+`scientifically_grounded`. **The review judges the problem class, not whether the data is real.**
+
+A source that honestly supports **three** instance families is enough. Do not manufacture a fourth
+by twiddling constants. The test for distinctness: *a variant counts only if the feasible set
+changes for a reason a plant would recognise* - a different month, a different fleet, a different
+site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same variant, and
+the reviewer will say so.
+
+**Nothing is measured until it is measured.** Download the bytes, count rows and keys, and run the
+kill test in `Source audit` before a decoder exists: the cheapest honest greedy against a seeded
+search over the same plan space. A flat record dies in an hour there instead of after a build.
 
 ## Source audit
 
-A header is a claim, not a fact. A source passed this step on this lane while being
-undecodable from its headers: the column named `Q` was a label and the column named
-`item_WEEK` held the quantity. Nothing below is optional.
+A candidate is not a source until it passes the admission test, and it has not been audited until
+you have opened the bytes and reconciled them. Both happen before any package work.
 
-1. **Download it and record bytes and checksum.** Compare against the record. Take the licence
-   from the record's metadata API, not from the abstract, and carry the string into
-   `authoring/provenance/provenance.json`. When the source is killed, record the audit anyway —
-   bytes, checksum, licence, the number that killed it — in `references/sources.md`, and keep
-   any audit script under `_dropped-<name>/`, so the next hunt does not repeat it.
-2. **Open it with the right parser.** Archives, `.xlsx`, `.sqlite`, `.accdb`, space-separated
-   CSVs all arrive on this lane. For Access the ODBC driver bitness must match the Python
-   bitness; when it does not, the error reads "data source name not found", not "wrong
-   architecture". Try in order: native library, ODBC, LibreOffice conversion, pure-python
-   parser — and record which one worked.
-3. **Profile every table**, not just the first: rows, columns, the first rows of each, and what
-   each column means *as the data forces it*. This is a step in the runbook because the third
-   question cannot be answered without it.
-4. **Reconcile totals and keys across tables.** Sum production, sum demand, initial stock and
-   final stock must close; every foreign key must resolve to a row. One inconsistent total is
-   enough to reject a decode, and a header alone will not tell you. If the record ships numbers
-   rounded to two decimals, compare with a tolerance of half the last stored digit, not exactly.
-5. **Run the kill test: is there room above a greedy?** This is the step that decides whether
-   the source is worth a build, and it has a definition, because "greedy versus search" is
-   otherwise unfalsifiable.
+**Admission test - one missing line stops the candidate:**
 
-   * *The greedy* is the strongest plan you can write in one sitting **with no search**: one
-     pass, at most one improvement step (a marginal-cost rule, or a single repair). Write down
-     where you drew that line.
-   * *The search* is seeded simulated annealing or iterated local search over the same plan
-     space, at least 10,000 moves, and its result must be stable across **three seeds**. A weak
-     search will "pass" the test on a flat source and send you into a build that cannot work.
-   * *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the
-     source is flat — stop, do not write a decoder. Report all three numbers (greedy as stated,
-     greedy with one improvement, search) so the verdict is auditable.
-   * *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of
-     it on some instance. Slack is not a feeling: print the slack of every hard constraint under
-     the trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of
-     700 at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal
-     and the source cannot carry `difficult`.
+- **One deterministic scalar, recomputed by the verifier** from the delivered file, in seconds, on
+  two cores: no clock, no network, no model at scoring time.
+- **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
+  there are enough of them for the batch you promised. Count them before designing anything.
+- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
+  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
+  of computed, the task measures lookup.
+- **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
+  ship a generator and no upstream bytes.
+- **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
+  measure it; if it passes, the shape is dead before packaging starts. What counts as "normally
+  good" on this lane is in the mining section above.
+
+**Audit the claim.** Every lane has had a task die because a source was taken at face value:
+
+- **Does the grounding claim hold?** A best-known value quoted for a different objective; a "no
+  proven optimum" taken from a 2019 paper; a fix PR closed unmerged. Read the primary artefact,
+  not the summary.
+- **Are the instances what the source says they are?** Count, size, distribution, units; every
+  recomputed total matches the declared one. A header is a claim: reconcile totals across tables
+  before trusting a column name.
+- **Can the number be recomputed from the bytes we ship**, deterministically, on two cores?
+
+**Record it, or it did not happen.** Download, count rows and fields, check ranges and determinism,
+note the checksum or the generator command. A source you have not opened is `unverified`, and
+`unverified` is not a candidate. `provenance.json` carries `source` (name, version, URL or DOI,
+licence), `instances` (count, bytes), `conventions` (every rule the source leaves open - what is
+free at time 0, ties, rounding - and where the reading comes from) and `measured`. Keep the
+candidate ledger beside it: URL, accepted or rejected, why. A rejection written down once is a
+source the next session does not pay for twice.
+
+**Then the paragraph that earns `novel`**: why this is not the textbook problem. It belongs in
+`provenance.json` under `why_not_textbook`, never in the instruction. If you cannot write it in one
+paragraph, the source is a textbook problem with a reskin, and the reviewer will say so.
+
+### Opening the record
+
+A record arrives as a file, not as a statement, so the parse itself is part of the audit.
+One record passed a first read while being undecodable from its headers: the column named `Q` was a label and the column named `item_WEEK` held the
+quantity. Nothing below is optional.
+
+When a record is killed, audit it anyway - bytes, checksum, licence, the number that killed it -
+in `references/sources.md`, and keep the audit script under `_dropped-<name>/`, so the next hunt
+does not repeat it.
+
+1. **Open it with the right parser.** Archives, `.xlsx`, `.sqlite`, `.accdb`, space-separated CSVs
+   all arrive on this lane. For Access the ODBC driver bitness must match the Python bitness; when
+   it does not, the error reads "data source name not found", not "wrong architecture". Try in
+   order: native library, ODBC, LibreOffice conversion, pure-python parser - and record which one
+   worked.
+2. **Profile every table**, not just the first: rows, columns, the first rows of each, and what
+   each column means *as the data forces it*. The third mining question cannot be answered without
+   this.
+3. **Reconcile totals and keys across tables.** Sum production, sum demand, initial stock and final
+   stock must close; every foreign key must resolve to a row. One inconsistent total is enough to
+   reject a decode, and a header alone will not tell you. If the record ships numbers rounded to
+   two decimals, compare with a tolerance of half the last stored digit, not exactly.
+4. **Run the kill test: is there room above a greedy?** This is the step that decides whether the
+   source is worth a build, and it has a definition, because "greedy versus search" is otherwise
+   unfalsifiable.
+
+   * *The greedy* is the strongest plan you can write in one sitting **with no search**: one pass,
+     at most one improvement step (a marginal-cost rule, or a single repair). Write down where you
+     drew that line.
+   * *The search* is seeded simulated annealing or iterated local search over the same plan space,
+     at least 10,000 moves, and its result must be stable across **three seeds**. A weak search
+     will "pass" the test on a flat source and send you into a build that cannot work.
+   * *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the source
+     is flat - stop, do not write a decoder. Report all three numbers (greedy as stated, greedy
+     with one improvement, search) so the verdict is auditable.
+   * *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of it
+     on some instance. Slack is not a feeling: print the slack of every hard constraint under the
+     trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of 700
+     at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal and
+     the source cannot carry `difficult`.
 
    A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
-6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
+5. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-The audit's output is `provenance.json`. Every field has to be filled, not just the
-ones you enjoy: `shape`, `source` (name, version, DOI/URL, mirror, licence or the explicit
-"no formal grant", instances and byte sizes), `what_we_changed`, `why_not_textbook`,
-`conventions`, `measured`, `truth`, `determinism`.
+The audit's output is `provenance.json`. Every field has to be filled, not just the ones you
+enjoy: `shape`, `source` (name, version, DOI/URL, mirror, licence or the explicit "no formal
+grant", instances and byte sizes), `what_we_changed`, `why_not_textbook`, `conventions`,
+`measured`, `truth`, `determinism`.
 
-`conventions` is the one that decides whether the task is well posed: every rule the source
-leaves open - what is free at time 0, ties, rounding - and where the reading comes from.
-When the source is a bare dataset with no paper, that means the consistency check that
-forces the reading and its result ("taking column 6 closes the stock balance in 11,004 of
-11,004 cells; column 5 leaves 2,689 negative"). If a rule cannot be sourced, computed or
-declared, the decode is a guess and the anchors are meaningless.
+When the source is a bare dataset with no paper there is no rule text to cite, and `conventions`
+then means the consistency check that forces the reading, with its result ("taking column 6 closes
+the stock balance in 11,004 of 11,004 cells; column 5 leaves 2,689 negative"). If a rule cannot be
+sourced, computed or declared, the decode is a guess and the anchors are meaningless.
 
 ## Package
 
@@ -195,7 +227,6 @@ Then read the numbers you just produced, because they answer a question the gate
 
 Only when all five print numbers, and that check is settled, do you write the instruction and
 the README.
-
 
 ## Starter isolation
 
@@ -291,7 +322,7 @@ Read it exactly like a platform receipt (Submit). Two outcomes matter:
   `test_instruction_alignment` — is a real bug. It will fail on the platform the same way, so
   fix it now, while it is free.
 * A `difficult` failure is a design signal, not a wording problem: the reviewer is saying a
-  simple greedy clears your bars. Go back to the alternative-vs-reference check in build order.
+  simple greedy clears your bars. Go back to the alternative-vs-reference check under build order.
 
 Budget it honestly: the mirror costs 40 minutes, a platform slot costs 3.5 to 7 hours and is
 gone once spent. Do not submit a package that has not been through the mirror.
@@ -360,7 +391,7 @@ Queueing two to five hours per review is normal; do not read a long `running` as
 | an objective that is mostly fixed overhead (a fixed cost per crane move made up 90.6–92.3 % of a 22.38 kWh plan) | the space is nearly forced: the reference was already at the move-count floor on 3 of 4 instances and a 150 s search gained 0.00 / 5.05 / 0.00 / 0.59 %, so `difficult` cannot pass |
 | hiding the rules to buy `agentic` (a compiled dispatcher with no source) | the reviewer reads it as "generic black-box combinatorial optimisation" and fails `scientifically_grounded` and `difficult`; the same problem with the rules documented scored 39/39 |
 | the delivered file imports something the verifier does not ship | a solver that calls it works in development and fails at grading: `well_specified`, and the oracle may not even run |
-| a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the audit in §3 kills it in an hour |
+| a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the kill test in `Source audit` kills it in an hour |
 | a header that lies (the column named `Q` was a label, `item_WEEK` held the quantity) | a decoder written to the header compiles and is silently wrong; reconcile totals instead |
 | a Dockerfile `COPY` of a file that does not exist | two image builds of 1.5–2.2 h each, run wasted (gate 1 now checks it) |
 | machine count in the text disagreeing with the data | one run: `well_specified` P0 + `typos` + `instruction_clarity` |

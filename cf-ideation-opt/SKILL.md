@@ -7,31 +7,22 @@ description: Use when authoring a TB200/CosmosForge optimisation task for lane B
 
 ## Map
 
-| Stage | Section |
-|---|---|
-| What fails, and how a task dies | 0 |
-| Source: which paper defines the problem | 1 |
-| Package shape | 2 |
-| Grader and isolation | 3 |
-| Control roles | 4 |
-| Gate and calibration | 5 |
-| Instruction and docs | 6 |
-| Local gates | 7 |
-| Submit, receipt, ledger | 8 |
-| Pitfalls, checklist | Pitfalls, Checklist |
+You are building a CosmosForge task in which the agent reads a problem defined by a paper or a
+benchmark, delivers one `.py` file, and is scored on a deterministic scalar objective against a
+gate computed from our own reference and a trivial anchor.
 
+**Use this** when the model is defined by a paper or a benchmark rather than by a textbook, when we
+can generate the instances ourselves, and when the objective is one number the verifier recomputes.
 
-Use this when you are choosing a structured optimisation problem defined by a paper
-or benchmark, generating our own instances, shipping a `.py` submission, and scoring
-a deterministic scalar objective.
+**Do not use it** when the problem is a textbook model as-is (TSP, knapsack, graph colouring, plain
+MAPF/join/FJSP), when the instances are a public contest set, or when a straightforward heuristic
+written from the statement clears the gate.
 
-Do not use it when the problem is a textbook model as-is (TSP, knapsack, graph
-colouring, plain MAPF/join/FJSP), the instances are a public contest set, or a
-straightforward heuristic written from the statement clears the gate.
-
-Work order: **find the source -> verify it -> fix the shape -> size the instances
--> build the package -> grader/isolation -> four roles -> gate -> docs -> four local
-gates -> local review -> submit -> read the receipt -> ledger.**
+The sections are the work order: **mine a source, audit it, package it, isolate the starter, write
+the grader, fill the four control roles, fix the gate, write the docs, pass the local gates, run the
+local review, submit, read the receipt, record the ledger.** `Batch loop` and `Receipt failures`
+take over once you are running several tasks at a time; `Pitfalls` and `Checklist` are the last
+read before a slot is spent.
 
 ## What fails
 
@@ -72,82 +63,89 @@ on its own: record the cost of the strongest one-line heuristic in
 `strongest_heuristic > gate`. If it does not clear that bar, the reference is too
 weak and the family will be caught eventually.
 
-## Source
+## Paper mining
 
-The source decides whether `novel` and `scientifically_grounded` can pass at all.
-Lane B accepts two kinds of source:
+The source decides whether `novel` and `scientifically_grounded` can pass at all, so this is the
+section worth an hour. A source is a **paper that defines a structured problem in order to measure
+algorithms**, not a paper that happens to use a standard one. Three places that pay:
 
-1. **A paper or benchmark that defines the model.** The paper states the decision,
-   the objective, the constraints and the instance distribution; the benchmark
-   publishes instances or a generator. Examples: movingai for MAPF, JOB for join
-   ordering, PSPLIB for RCPSP, OR-Library for scheduling and packing,
-   TSPLIB/CVRPLIB for routing.
+1. **A paper or benchmark that defines the model.** The paper states the decision, the objective,
+   the constraints and the instance distribution; the benchmark publishes instances or a generator.
+   Examples: movingai for MAPF, JOB for join ordering, PSPLIB for RCPSP, OR-Library for scheduling
+   and packing, TSPLIB/CVRPLIB for routing.
 2. **A modelling-competition theme plus the papers behind it.** MCM/ICM problems
-   (mathmodels.org, COMAP) are scenarios, not models: take the theme, then find
-   one to three operations-research papers that formalise it. Examples:
-   - MCM 2016 Problem D (airport security) -> checkpoint queueing and staffing
-     (discrete-event simulation plus a staffing MILP);
-   - MCM 2017 Problem C (truck platooning) -> platoon routing and coordination
-     (multicommodity network flow);
-   - MCM 2022 Problem E (forest carbon) -> land-use allocation under a carbon
-     objective.
-   Use the papers for the model and the instance distribution; never copy the MCM
-   statement, data or figures.
+   (mathmodels.org, COMAP) are scenarios, not models: take the theme, then find one to three
+   operations-research papers that formalise it. Examples:
+   - MCM 2016 Problem D (airport security) -> checkpoint queueing and staffing (discrete-event
+     simulation plus a staffing MILP);
+   - MCM 2017 Problem C (truck platooning) -> platoon routing and coordination (multicommodity
+     network flow);
+   - MCM 2022 Problem E (forest carbon) -> land-use allocation under a carbon objective.
+   Use the papers for the model and the instance distribution; never copy the MCM statement, data
+   or figures.
+3. **A new instance library whose paper documents the generator** and the best-known values.
 
-Search routes that work from this workstation: Google Scholar / Semantic Scholar
-/ arXiv for the model name plus "benchmark" or "instances"; the benchmark sites
-themselves (movingai, OR-Library, PSPLIB, JOB repository, CVRPLIB); and the
-reference list of a recent survey. Prefer a paper that reports the instance
-generator or a public instance set over one that only reports results.
+The test is one line each: **which paper, which instance distribution, which baseline.** If any of
+the three is missing it is not a source yet; if the paper only *uses* a textbook problem it is lane
+D's material at best, and a reskin of a standard model is dead on arrival however good the data.
 
-Hard conditions (any missing -> stop and pick another source):
+**Search routes that work from this workstation:** Google Scholar / Semantic Scholar / arXiv for
+the model name plus "benchmark" or "instances"; the benchmark sites themselves (movingai,
+OR-Library, PSPLIB, JOB repository, CVRPLIB); the reference list of a recent survey. Prefer a paper
+that reports the instance generator or a public instance set over one that only reports results.
 
-- the model has a deterministic scalar objective computable on CPU in seconds;
-- instances come from a public benchmark or our fixed-seed generator; there is no
-  public answer we would be tempted to reuse as the gate;
-- the licence allows the use (write it into `provenance.json`; if unclear, ship a
-  generator and no upstream bytes);
-- it can yield 4-12 variants (different sites, days, sizes), not one anecdote.
+**Record every candidate** in `authoring/provenance/sources-b.md`: URL, version, licence, why
+accepted or rejected. Applying the admission test in `Source audit` to a candidate takes an hour;
+skipping it costs a review slot and a week.
 
-Verify by downloading, not by reading abstracts: download, count rows and fields,
-check ranges and determinism, and note the checksum or the generator command.
-Record every candidate in `authoring/provenance/sources-b.md`: URL, version,
-licence, why accepted or rejected. If you cannot verify it, write "unverified";
-do not guess.
-
-Before building, run the shape test on the chosen source: write the "normally
-good" heuristic from the paper's model. If it clears a `1.10 * reference` gate,
-the source is not hard enough; find another.
+**Shape test, before building.** Write the "normally good" heuristic from the paper's model and
+measure it against the gate. If it clears the gate, the source is not hard enough. Measured here: a
+one-line "plan the agent whose own goal is nearest first" ordering matched the reference on 8 of 8
+hidden instances of the accepted MAPF task, while the input-order baseline was 2.4x worse. That is
+why `What fails` asks for the strongest one-line heuristic to be recorded in
+`authoring/evidence/gate.json` as `strongest_heuristic` and to clear the gate.
 
 ## Source audit
 
-Every lane has had a task die because the source was taken at face value. Audit it before building,
-and write the answers into `provenance.json` under `source_audit`:
+A candidate is not a source until it passes the admission test, and it has not been audited until
+you have opened the bytes and reconciled them. Both happen before any package work.
 
-- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
-  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
-  artefact, not the summary.
-- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
-  match the declared ones.
-- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+**Admission test - one missing line stops the candidate:**
 
-Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
-the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+- **One deterministic scalar, recomputed by the verifier** from the delivered file, in seconds, on
+  two cores: no clock, no network, no model at scoring time.
+- **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
+  there are enough of them for the batch you promised. Count them before designing anything.
+- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
+  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
+  of computed, the task measures lookup.
+- **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
+  ship a generator and no upstream bytes.
+- **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
+  measure it; if it passes, the shape is dead before packaging starts. What counts as "normally
+  good" on this lane is in the mining section above.
 
-## Paper mining
+**Audit the claim.** Every lane has had a task die because a source was taken at face value:
 
-A source is a **paper that defines a structured problem in order to measure algorithms**, not a paper
-that happens to use a standard one. Three places that pay:
+- **Does the grounding claim hold?** A best-known value quoted for a different objective; a "no
+  proven optimum" taken from a 2019 paper; a fix PR closed unmerged. Read the primary artefact,
+  not the summary.
+- **Are the instances what the source says they are?** Count, size, distribution, units; every
+  recomputed total matches the declared one. A header is a claim: reconcile totals across tables
+  before trusting a column name.
+- **Can the number be recomputed from the bytes we ship**, deterministically, on two cores?
 
-- the benchmark / protocol section of applied OR and ML venues - the paper states the instance
-  distribution, the baseline and the metric;
-- competition statements whose score is an objective (MCM/ICM themes and the papers behind them,
-  Hash Code archives) - keep the instance family, change the regime;
-- new instance libraries whose paper documents the generator and the best-known values.
+**Record it, or it did not happen.** Download, count rows and fields, check ranges and determinism,
+note the checksum or the generator command. A source you have not opened is `unverified`, and
+`unverified` is not a candidate. `provenance.json` carries `source` (name, version, URL or DOI,
+licence), `instances` (count, bytes), `conventions` (every rule the source leaves open - what is
+free at time 0, ties, rounding - and where the reading comes from) and `measured`. Keep the
+candidate ledger beside it: URL, accepted or rejected, why. A rejection written down once is a
+source the next session does not pay for twice.
 
-The test is one line each: **which paper, which instance distribution, which baseline.** If any of the
-three is missing, it is not a source yet. If the paper only *uses* a textbook problem, it is lane D's
-material at best.
+**Then the paragraph that earns `novel`**: why this is not the textbook problem. It belongs in
+`provenance.json` under `why_not_textbook`, never in the instruction. If you cannot write it in one
+paragraph, the source is a textbook problem with a reskin, and the reviewer will say so.
 
 ## Package
 

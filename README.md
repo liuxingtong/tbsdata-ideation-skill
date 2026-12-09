@@ -1,58 +1,85 @@
 ---
 name: skills
-description: Use when adding or editing a lane skill. The thirteen sections every lane skill shares, the extras each lane adds in line, and the rules that keep the four from drifting apart again.
+description: Use when adding or editing a lane skill. The eighteen sections every lane skill shares, the one own section each lane adds, and the rules that keep the four from drifting apart again.
 ---
 
 # The lane skills
 
-Four lanes, four skills, one flat shape. This is the referee note; `tools/tb200b/skill_lint.py`
-is the referee.
+Four lanes, four skills, one flat shape: **18 shared sections in a fixed order, then exactly one
+own section**. `tools/tb200b/skill_lint.py` is the referee; `tools/tb200b/skill_skeleton.py` is the
+single source of truth about what the skeleton is, imported by both the linter and the doc
+generator, so the files, the lint and the Feishu page cannot disagree.
 
-| Lane | Skill | Job |
-|---|---|---|
-| B | `cf-ideation-opt` | a paper-defined optimisation problem |
-| C | `cf-ideation-record` | instances that are real recorded data |
-| D | `cf-ideation-bench` | an open benchmark with no proven optimum |
-| E | `cf-ideation-issue` | a real defect, located and repaired |
+| Lane | Skill | Job | Own section |
+|---|---|---|---|
+| B | `cf-ideation-opt` | a paper-defined optimisation problem | `Paper mining` |
+| C | `cf-ideation-record` | instances that are real recorded data | `Record mining` |
+| D | `cf-ideation-bench` | an open benchmark with no proven optimum | `Suite mining` |
+| E | `cf-ideation-issue` | a real defect, located and repaired | `Defect mining` |
 
 No lane A skill: the lane is parked, evidence in `handoff/algo/PLAN-200-ABCD.md` 2.2.
 
-## The thirteen shared sections
+## The eighteen shared sections
 
 In this order, in every skill:
 
 | # | Section | What it answers |
 |---:|---|---|
-| 1 | `Map` | which section handles which stage |
-| 2 | `What fails` | how a task on this lane dies |
-| 3 | `Source` | where the task comes from |
-| 4 | `Source audit` | is that source trustworthy, verifiable, recomputable |
-| 5 | `Package` | the package contract |
-| 6 | `Starter isolation` | what ships must not contain the answer |
-| 7 | `Grader and isolation` | how the number is computed and what the submission cannot touch |
+| 1 | `Map` | what this lane builds, when to use it, and how to read the body |
+| 2 | `What fails` | how a task on this lane dies, with the verdicts we actually got |
+| 3 | `Source audit` | admission test, audit of the claim, provenance, the `novel` paragraph |
+| 4 | `Package` | the package contract and the build order |
+| 5 | `Starter isolation` | what ships must not contain the answer |
+| 6 | `Grader and isolation` | how the number is computed and what the submission cannot touch |
+| 7 | `Control roles` | reference 1, alternative 1, naive 0, empty 0 |
 | 8 | `Gate and calibration` | the threshold and its two anchors |
-| 9 | `Local gates` | the four static checks before a review slot is spent |
-| 10 | `Submit, receipt, ledger` | submit, read the verdict, record it |
-| 11 | `Pitfalls` | failures already paid for |
-| 12 | `Checklist` | the last pass before submitting |
-| 13 | `References` | the files to open next |
+| 9 | `Instruction and docs` | what the instruction says and what the README must carry |
+| 10 | `Local gates` | the static checks before a review slot is spent |
+| 11 | `Local review` | the same 39 criteria, locally, in minutes |
+| 12 | `Submit, receipt, ledger` | submit, read the verdict, record it |
+| 13 | `Batch loop` | the loop when you run several tasks at a time |
+| 14 | `Receipt failures` | which verdicts are fixable and which are shape |
+| 15 | `Scale and ceilings` | the 2 core / 4096 MB budget and the dead ends |
+| 16 | `Pitfalls` | failures already paid for |
+| 17 | `Checklist` | the last pass before submitting |
+| 18 | `References` | the files to open next |
 
-Extras sit **in line**, at the point of the pipeline where they happen - no appendix, no separate
-bucket: C adds `The record catalogue`, `Shape note`, `Build order`, `Local review`; D adds
-`Control roles`, `Instruction and docs`, `Local review`, `Batch loop`, `Receipt failures`,
-`Scale and ceilings`, `What this skill cannot promise`; E adds `Scaffold`,
-`Four ways to get the defect`; B adds `Control roles`, `Instruction and docs`.
+The one own section sits at position 3, immediately after `What fails`: you cannot audit a source
+you have not mined.
 
-Counts: B 15, C 17, D 20, E 16. The differences are real work, not formatting.
+## There is no `Source` section
+
+`Source` and `<X> mining` both answered "where does the material come from", so each skill grew two
+half-answers that contradicted each other: the shared heading said different things in different
+lanes, and the lane-specific conditions lived in the section every lane was supposed to share.
+
+They are merged. The own section now carries **where the material comes from, what makes it
+acceptable on this lane, what has already died there**. `Source audit` carries the shared discipline
+that applies to all four: the five-item admission test, the three questions about the claim itself,
+the provenance record, and the paragraph that earns `novel`. Mine, then audit.
 
 ## What the linter enforces
 
 R1 one skill per expected lane · R2 front-matter whose description starts with "Use when" ·
 R3 English only · R4 one H1 naming the lane · R5 a pitfalls section and a checklist section ·
-R6 last section is `References` · R7 at most 900 lines · R8 `Map` is the first section ·
-R9 the last three are `Pitfalls`, `Checklist`, `References` in that order ·
-R10 `Source` before `Package` · R11 no `Lane specifics:` prefix (the annex device is retired).
+R6 last section is `References` · R7 at most 900 lines · R8 `Map` is first ·
+R9 the last three are `Pitfalls`, `Checklist`, `References` ·
+R10 exactly one own section named `<X> mining`, at position 3, and no `Source` section ·
+R11 no `Lane specifics:` prefix (the annex device is retired) ·
+R12 the 18 shared sections, in order, once each · R13 no mojibake.
+
+R13 exists because a PowerShell `Get-Content`/`Set-Content` round trip once turned every dash,
+inequality sign and multiplication sign in two skills into GBK mojibake, silently. Edit these files
+with a UTF-8 tool, and let the linter catch what slips through.
 
 ```powershell
 python tools/tb200b/skill_lint.py --strict
 ```
+
+## Changing a skill
+
+1. Edit `skills/<skill>/SKILL.md`.
+2. `python tools/tb200b/skill_lint.py --strict` - fix every finding, do not add an exception.
+3. `python tools/tb200b/render_skill_index.py` - regenerates section 3 of `handoff/algo/PLAN-DOC.md`.
+4. Rebuild the zip (`skills/<skill>.zip`) and republish the page; a stale zip is a second copy that
+   will disagree with the file it was cut from.

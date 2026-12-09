@@ -7,24 +7,19 @@ description: Use when turning a real defect into a TB200/CosmosForge task packag
 
 ## Map
 
-| Stage | Section |
-|---|---|
-| Three rules that decide the design | 0 |
-| Source: picking the defect | 1 |
-| Submission shape | 2 |
-| Package scaffold | 3 |
-| Grader | 4 |
-| Truth and control routes | 5 |
-| Docs | 6 |
-| Local gates | 7 |
-| Submit, receipt, ledger | 8 |
-| Lane specifics: where the defect comes from, trigger calibration, mix rule, anti-hack | Lane specifics |
-| Pitfalls, checklist | Pitfalls, Checklist |
+You are turning one real defect into a task package: the shipped code fails, the reference fix
+passes, a hard-coded answer scores 0, and the local gates are green before a slot is spent.
 
+**Use when** a real defect has a merged fix and can be reproduced deterministically inside one
+container, or when a defect injected into a measurement pipeline can be shaped to the same bar.
 
-**What you get**: one task package where the shipped code fails, the reference fix passes, a hard-coded answer scores 0, and the seven local gates are green.
+**Do not use when** the failure needs the network, a GPU or a privileged container, when the fix is
+a timeout or a retry, or when reproduction is a coin flip.
 
-**Run order**: pick the defect → choose the shape → scaffold → write the grader → generate truth and control routes → write the docs → run the gates → submit → record the verdict. Each step produces a file the next step reads; do not skip ahead.
+The sections are the work order: **mine a defect, audit it, choose the shape, scaffold the package,
+isolate the starter, write the grader, generate truth and the control routes, fix the gate, write
+the docs, pass the local gates, run the local review, submit, read the receipt, record the ledger.**
+`Batch loop` and `Receipt failures` take over once you are running several tasks at a time.
 
 ## What fails
 
@@ -36,40 +31,116 @@ Everything else in this guide follows from these. If a design breaks one of them
 | The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
 | `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
 
-## Source
+## Defect mining
 
-Accept a candidate only if all five hold:
+Where this lane's material comes from: a real defect with a merged fix, or a defect injected into a
+measurement pipeline that reproduces 20 times out of 20.
 
-1. **A real defect with a merged fix.** `merged: true` only. `closed` does not mean fixed: stale-closed issues and pull requests that were closed without merging are not usable.
-2. **The fix addresses the cause.** A fix that only adds a timeout, retry or sleep has nothing to grade.
+**Accept a candidate only if all five hold:**
+
+1. **A real defect with a merged fix.** `merged: true` only. `closed` does not mean fixed:
+   stale-closed issues and pull requests that were closed without merging are not usable.
+2. **The fix addresses the cause.** A fix that only adds a timeout, retry or sleep has nothing to
+   grade.
 3. **It fits one container:** 2 CPU, 4096 MB, no network, no GPU, no privileges.
 4. **The failure is deterministic after you shape it.** The buggy code must fail 20 runs out of 20.
-5. **The build is cheap.** If the image takes 40+ minutes to compile (Envoy, ClickHouse, DuckDB from source), drop it.
+5. **The build is cheap.** If the image takes 40+ minutes to compile (Envoy, ClickHouse, DuckDB
+   from source), drop it.
 
 **How to find candidates** (full ledger in `references/sources.md`):
 
-1. Search symptoms, not project names: `hang`, `deadlock`, `never returns`, `100% CPU`, `stuck`, `leak`. Adding `repro` to the query finds better issues than adding `bug`.
-2. Use the GitHub search API with `is:issue+deadlock+in:title&sort=reactions`. Sort by reactions, not by date.
-3. Confirm the fix in three calls: `/issues/N` → `/timeline` for the fixing PR number → `/pulls/N` for `merged`, `merged_at`, `merge_commit_sha`.
-4. If the issue text has no PR, find it another way: search PRs for the issue number, read the commit mirror, read the release notes, or find a downstream upgrade PR that names the issue.
-5. Turn "sometimes" into "always": fixed interleaving, fake clock, injected failure, shrunken topology, or tightened parameters.
+1. Search symptoms, not project names: `hang`, `deadlock`, `never returns`, `100% CPU`, `stuck`,
+   `leak`. Adding `repro` to the query finds better issues than adding `bug`.
+2. Use the GitHub search API with `is:issue+deadlock+in:title&sort=reactions`. Sort by reactions,
+   not by date.
+3. Confirm the fix in three calls: `/issues/N` -> `/timeline` for the fixing PR number ->
+   `/pulls/N` for `merged`, `merged_at`, `merge_commit_sha`.
+4. If the issue text has no PR, find it another way: search PRs for the issue number, read the
+   commit mirror, read the release notes, or find a downstream upgrade PR that names the issue.
+5. Turn "sometimes" into "always": fixed interleaving, fake clock, injected failure, shrunken
+   topology, or tightened parameters.
 
-**Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE proof-of-concept repos.
+**Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so
+there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE
+proof-of-concept repos.
+
+MSynth builds RL tasks from real software failures. We are not training a model, but its four
+sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.
+
+| Pipeline | What MSynth does | What we do with it |
+|---|---|---|
+| **Standard** | mine merged PRs, keep only those whose tests change deterministically (F2P / M2P / P2P), synthesise a solution-agnostic spec | **already core**: condition 1 (a merged fix exists) is this pipeline. Add the discipline it implies: the test the PR added *is* our hidden F2P sequence - port it, do not invent one |
+| **Weak category** | find the capability gap, synthesise tasks toward it | **new**: pick the next defect by the rubric that failed last. `agentic` failed? choose a defect that needs multi-step exploration, not a one-file swap. `well_specified` failed? choose one with a crisper contract, not a fuzzier symptom |
+| **Failure-pattern mining** | abstract the failure to `(Context, Trigger, Expected behaviour)` and re-create it in a matching repo | **new, and the most valuable**: record that triple in `provenance.json` and build the service around it. The trigger must be a *named* event, not "sometimes under load" |
+| **Workspace replay** | replay an authorised workspace snapshot as the starting image | **mostly closed to us** (no user workspaces), but the honest version is available: ship a **public repo at the commit before the fix**, when it is small enough |
+
+### Trigger calibration applies hardest here
+
+Stolen from MSynth verbatim: if repeated runs of the *agent-visible* code cannot reproduce the
+failure, the task is discarded. Never crank the harness until it fails. Our bar is 20 out of 20;
+a defect that reproduces 3 times in 20 is a defect we cannot grade, however interesting.
+
+### The pipeline mix rule
+
+MSynth trains on `standard + targeted`, never targeted alone, or the model loses the general
+distribution. Same trap here: a lane that is 100% asyncio lock-order bugs measures one skill and
+nothing else. **No single failure class above a third of the lane's quota** - the cheapest way to
+police this is the `claim` line on the shared board.
+
+### Anti-hack packaging, the E version
+
+MSynth strips git history so the fix cannot be recovered. We ship no history at all, so the leaks
+are different and easier to miss:
+
+- the fix, the patch, or the upstream comment that explains the bug, anywhere under `environment/`;
+- the issue title or number in a file name, a docstring or a log line;
+- the failing test, or its name, reachable from the agent image;
+- a `README`/`bench.py` that demonstrates the *correct* behaviour on the trigger input.
+
+`visibility_check.py` catches the blunt ones. Grep `environment/` for the upstream patch text
+before you submit - it is cheaper than a review slot.
 
 ## Source audit
 
-Every lane has had a task die because the source was taken at face value. Audit it before building,
-and write the answers into `provenance.json` under `source_audit`:
+A candidate is not a source until it passes the admission test, and it has not been audited until
+you have opened the bytes and reconciled them. Both happen before any package work.
 
-- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
-  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
-  artefact, not the summary.
-- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
-  match the declared ones.
-- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+**Admission test - one missing line stops the candidate:**
 
-Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
-the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+- **One deterministic scalar, recomputed by the verifier** from the delivered file, in seconds, on
+  two cores: no clock, no network, no model at scoring time.
+- **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
+  there are enough of them for the batch you promised. Count them before designing anything.
+- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
+  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
+  of computed, the task measures lookup.
+- **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
+  ship a generator and no upstream bytes.
+- **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
+  measure it; if it passes, the shape is dead before packaging starts. What counts as "normally
+  good" on this lane is in the mining section above.
+
+**Audit the claim.** Every lane has had a task die because a source was taken at face value:
+
+- **Does the grounding claim hold?** A best-known value quoted for a different objective; a "no
+  proven optimum" taken from a 2019 paper; a fix PR closed unmerged. Read the primary artefact,
+  not the summary.
+- **Are the instances what the source says they are?** Count, size, distribution, units; every
+  recomputed total matches the declared one. A header is a claim: reconcile totals across tables
+  before trusting a column name.
+- **Can the number be recomputed from the bytes we ship**, deterministically, on two cores?
+
+**Record it, or it did not happen.** Download, count rows and fields, check ranges and determinism,
+note the checksum or the generator command. A source you have not opened is `unverified`, and
+`unverified` is not a candidate. `provenance.json` carries `source` (name, version, URL or DOI,
+licence), `instances` (count, bytes), `conventions` (every rule the source leaves open - what is
+free at time 0, ties, rounding - and where the reading comes from) and `measured`. Keep the
+candidate ledger beside it: URL, accepted or rejected, why. A rejection written down once is a
+source the next session does not pay for twice.
+
+**Then the paragraph that earns `novel`**: why this is not the textbook problem. It belongs in
+`provenance.json` under `why_not_textbook`, never in the instruction. If you cannot write it in one
+paragraph, the source is a textbook problem with a reskin, and the reviewer will say so.
 
 ## Package
 
@@ -98,7 +169,6 @@ The layout you must end up with:
 ```
 
 Change the data model, the reference fix, the diagnosis vocabulary and the docs. Keep the harness.
-
 
 ## Starter isolation
 
@@ -231,44 +301,6 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
-## Defect mining
-
-MSynth builds RL tasks from real software failures. We are not training a model, but its four
-sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.
-
-| Pipeline | What MSynth does | What we do with it |
-|---|---|---|
-| **Standard** | mine merged PRs, keep only those whose tests change deterministically (F2P / M2P / P2P), synthesise a solution-agnostic spec | **already core**: hard condition 4 (a merged fix exists) is this pipeline. Add the discipline it implies: the test the PR added *is* our hidden F2P sequence - port it, do not invent one |
-| **Weak category** | find the capability gap, synthesise tasks toward it | **new**: pick the next defect by the rubric that failed last. `agentic` failed? choose a defect that needs multi-step exploration, not a one-file swap. `well_specified` failed? choose one with a crisper contract, not a fuzzier symptom |
-| **Failure-pattern mining** | abstract the failure to `(Context, Trigger, Expected behaviour)` and re-create it in a matching repo | **new, and the most valuable**: record that triple in `provenance.json` and build the service around it. The trigger must be a *named* event, not "sometimes under load" |
-| **Workspace replay** | replay an authorised workspace snapshot as the starting image | **mostly closed to us** (no user workspaces), but the honest version is available: ship a **public repo at the commit before the fix**, when it is small enough |
-
-### Trigger calibration applies hardest here
-
-Stolen from MSynth verbatim: if repeated runs of the *agent-visible* code cannot reproduce the
-failure, the task is discarded. Never crank the harness until it fails. Our bar is 20 out of 20;
-a defect that reproduces 3 times in 20 is a defect we cannot grade, however interesting.
-
-### The pipeline mix rule
-
-MSynth trains on `standard + targeted`, never targeted alone, or the model loses the general
-distribution. Same trap here: a lane that is 100% asyncio lock-order bugs measures one skill and
-nothing else. **No single failure class above a third of the lane's quota** - the cheapest way to
-police this is the `claim` line on the shared board.
-
-### Anti-hack packaging, the E version
-
-MSynth strips git history so the fix cannot be recovered. We ship no history at all, so the leaks
-are different and easier to miss:
-
-- the fix, the patch, or the upstream comment that explains the bug, anywhere under `environment/`;
-- the issue title or number in a file name, a docstring or a log line;
-- the failing test, or its name, reachable from the agent image;
-- a `README`/`bench.py` that demonstrates the *correct* behaviour on the trigger input.
-
-`visibility_check.py` catches the blunt ones. Grep `environment/` for the upstream patch text
-before you submit - it is cheaper than a review slot.
-
 ## Batch loop
 
 A batch is always the same loop: pick N unused sources, measure the anchors, build, pass the four
@@ -312,8 +344,6 @@ Queueing two to five hours per review is normal; do not read a long `running` as
   (alpha lives in 0.3-0.5, and the gate must stay at or above your own reference).
 
 ## Pitfalls
-
-
 
 | Symptom | Cause | Fix |
 |---|---|---|

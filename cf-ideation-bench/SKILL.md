@@ -7,34 +7,20 @@ description: Use when authoring CosmosForge/TB200 tasks on an open benchmark tha
 
 ## Map
 
-| Stage | Section |
-|---|---|
-| The shape, which is what actually fails | 0 |
-| Source: a benchmark with no proven optimum | 1 |
-| Gate | 2 |
-| Package build | 3 |
-| Starter isolation | 4 |
-| Control roles | 5 |
-| Grader | 6 |
-| Instruction and README | 7 |
-| Local gates | 8 |
-| Local review, then submit | 9 |
-| Receipt and ledger | 10 |
-| Lane specifics: batch loop, receipt triage, ceilings | 11-13 |
-| Pitfalls, checklist | Pitfalls, Checklist |
+You are building a batch of tasks on an open benchmark: the agent delivers one `plan.py`, the
+platform scores a deterministic objective, and the gate sits between a shipped starter and our
+reference.
 
+**Use when** the benchmark publishes instances with no proven optimum, the objective is one scalar
+the verifier recomputes, and a textbook solver does not already clear the bar.
 
-**Use when** you have an open benchmark with no published optimum and want to ship a batch of
-tasks where the agent submits one `plan.py` and the platform scores the objective.
+**Do not use when** the optimum is known (that is an answer-matching task), the task needs network
+or GPU, or a single textbook solver already clears the bar.
 
-**Do not use when** the optimum is known (that is an answer-matching task), the task needs
-network or GPU, or a single textbook solver already clears the bar.
-
-**Order:** pick the shape → measure instances → build the package → four local gates →
-local review → submit → read the receipt → record the ledger.
-
-If you only read one section, read What fails and starter isolation: those two decide whether the task survives review
-and whether the bar is real.
+The sections are the work order: **mine a suite, audit it, build the package, isolate the starter,
+write the grader, fill the four control roles, fix the gate, write the docs, pass the four local
+gates, run the local review, submit, read the receipt, record the ledger.** `Batch loop` drives the
+repeat; `Scale and ceilings` says when to stop.
 
 ## What fails
 
@@ -57,16 +43,10 @@ bottleneck. A sum-driven local search *refuses* the moves that lower the bottlen
 raise the total distance. Write that sentence into `provenance.json` as `why_not_textbook`; if you
 cannot write it, do not build the package.
 
-## Source
-
-Where the task comes from. Check every candidate **by downloading and measuring**, never from an
-abstract or a README. This lane's method is **Suite hunting**, next; the shared reliability checks
-are in **Source audit**.
-
 ## Suite mining
 
-A source is usable only if all five hold. Check them **by downloading and measuring**, never from
-an abstract or a README.
+Where this lane's instances come from, and the five tests a suite must pass before any packaging.
+Check them **by downloading and measuring**, never from an abstract or a README.
 
 1. **No proven optimum.** The release paper or site says the values are best-known records, not
    optima (CVRPLib XL was issued for a best-known-solution challenge). A library that publishes
@@ -129,32 +109,45 @@ family runs out, change the objective or the benchmark — do not re-cut the sam
 
 ## Source audit
 
-Every lane has had a task die because the source was taken at face value. Audit it before building,
-and write the answers into `provenance.json` under `source_audit`:
+A candidate is not a source until it passes the admission test, and it has not been audited until
+you have opened the bytes and reconciled them. Both happen before any package work.
 
-- **Does the grounding claim actually hold?** A best-known value quoted for a different objective; a
-  "no proven optimum" taken from a 2019 paper; a fix PR that was closed unmerged. Read the primary
-  artefact, not the summary.
-- **Are the instances what the paper says?** Count, size, distribution, units. Recomputed totals must
-  match the declared ones.
-- **Can the objective be recomputed from the shipped bytes**, deterministically, on two cores?
+**Admission test - one missing line stops the candidate:**
 
-Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
-the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
+- **One deterministic scalar, recomputed by the verifier** from the delivered file, in seconds, on
+  two cores: no clock, no network, no model at scoring time.
+- **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
+  there are enough of them for the batch you promised. Count them before designing anything.
+- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
+  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
+  of computed, the task measures lookup.
+- **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
+  ship a generator and no upstream bytes.
+- **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
+  measure it; if it passes, the shape is dead before packaging starts. What counts as "normally
+  good" on this lane is in the mining section above.
 
-## Gate and calibration
+**Audit the claim.** Every lane has had a task die because a source was taken at face value:
 
-```
-gate = floor(start + 0.40 * (reference - start))        per instance
-```
+- **Does the grounding claim hold?** A best-known value quoted for a different objective; a "no
+  proven optimum" taken from a 2019 paper; a fix PR closed unmerged. Read the primary artefact,
+  not the summary.
+- **Are the instances what the source says they are?** Count, size, distribution, units; every
+  recomputed total matches the declared one. A header is a claim: reconcile totals across tables
+  before trusting a column name.
+- **Can the number be recomputed from the bytes we ship**, deterministically, on two cores?
 
-- `start` — the longest route produced by **the file you ship** as `environment/app/plan.py`.
-- `reference` — `solution/plan.py`: same construction, plus a bottleneck-aware balance search.
-- Hard constraints: `gate ≥ reference` (the reference must pass its own bar), `naive` at least
-  25% worse than `reference`, and `alternative` at or below `gate` on **every hidden instance**.
-  `build` refuses a package whose alternative misses any hidden gate.
-- Every published number (README table, instruction range, `max_routes`) is rendered from
-  `authoring/evidence/gate.json`; never retype it.
+**Record it, or it did not happen.** Download, count rows and fields, check ranges and determinism,
+note the checksum or the generator command. A source you have not opened is `unverified`, and
+`unverified` is not a candidate. `provenance.json` carries `source` (name, version, URL or DOI,
+licence), `instances` (count, bytes), `conventions` (every rule the source leaves open - what is
+free at time 0, ties, rounding - and where the reading comes from) and `measured`. Keep the
+candidate ledger beside it: URL, accepted or rejected, why. A rejection written down once is a
+source the next session does not pay for twice.
+
+**Then the paragraph that earns `novel`**: why this is not the textbook problem. It belongs in
+`provenance.json` under `why_not_textbook`, never in the instruction. If you cannot write it in one
+paragraph, the source is a textbook problem with a reskin, and the reviewer will say so.
 
 ## Package
 
@@ -197,18 +190,6 @@ Rules:
 calibration: one package claimed 1882/2906/4907 in its README while the files produced
 2342/2984/5247.
 
-## Control roles
-
-| Role | What it must be | Expected reward |
-|---|---|---|
-| `reference` | `solution/plan.py` | 1 |
-| `alternative` | same construction, **different acceptance rule** (first-improvement drain) | 1, ≤ gate on every hidden instance |
-| `naive` | laziest legal plan (nearest neighbour / first fit) | 0, at least 25% worse than reference |
-| `empty` | submit nothing | 0 |
-
-The alternative sometimes beats the reference (D-11: 1,408 vs 1,432). That is fine and is good
-independent evidence that the bar is reachable.
-
 ## Grader and isolation
 
 - `solve()` receives exactly five keys: `id`, `points`, `demands`, `capacity`, `max_routes`.
@@ -222,6 +203,32 @@ independent evidence that the bar is reachable.
 - Send child stderr to a temporary **file**, never a pipe (a daemon can hold the pipe open).
 - Deterministic: integer distances, no clock, no randomness. One process for all hidden
   instances, 600 s total.
+
+## Control roles
+
+| Role | What it must be | Expected reward |
+|---|---|---|
+| `reference` | `solution/plan.py` | 1 |
+| `alternative` | same construction, **different acceptance rule** (first-improvement drain) | 1, ≤ gate on every hidden instance |
+| `naive` | laziest legal plan (nearest neighbour / first fit) | 0, at least 25% worse than reference |
+| `empty` | submit nothing | 0 |
+
+The alternative sometimes beats the reference (D-11: 1,408 vs 1,432). That is fine and is good
+independent evidence that the bar is reachable.
+
+## Gate and calibration
+
+```
+gate = floor(start + 0.40 * (reference - start))        per instance
+```
+
+- `start` — the longest route produced by **the file you ship** as `environment/app/plan.py`.
+- `reference` — `solution/plan.py`: same construction, plus a bottleneck-aware balance search.
+- Hard constraints: `gate ≥ reference` (the reference must pass its own bar), `naive` at least
+  25% worse than `reference`, and `alternative` at or below `gate` on **every hidden instance**.
+  `build` refuses a package whose alternative misses any hidden gate.
+- Every published number (README table, instruction range, `max_routes`) is rendered from
+  `authoring/evidence/gate.json`; never retype it.
 
 ## Instruction and docs
 
@@ -404,7 +411,7 @@ Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): th
 
 Run this top to bottom; each line has a command or a file to open.
 
-- [ ] Source passes the five tests in Source; the instances you plan to use are absent from every
+- [ ] The suite passes the five tests in `Suite mining`; the instances you plan to use are absent from every
       package's `provenance.json`.
 - [ ] `plan` returns six instances; the hidden split carries the three largest margins.
 - [ ] `build --check` exits 0 (it refuses if the alternative misses any hidden gate).
