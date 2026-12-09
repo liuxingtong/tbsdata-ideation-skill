@@ -5,6 +5,22 @@ description: Use when turning a real defect into a TB200/CosmosForge task packag
 
 # Lane E: one pass from a real defect to a submittable package
 
+## Map
+
+| Stage | Section |
+|---|---|
+| Three rules that decide the design | 0 |
+| Pick the defect | 1 |
+| Submission shape | 2 |
+| Package scaffold | 3 |
+| Grader | 4 |
+| Truth and control routes | 5 |
+| Docs | 6 |
+| Local gates | 7 |
+| Submit, receipt, ledger | 8 |
+| Pitfalls, checklist | Pitfalls, Checklist |
+
+
 **What you get**: one task package where the shipped code fails, the reference fix passes, a hard-coded answer scores 0, and the seven local gates are green.
 
 **Run order**: pick the defect → choose the shape → scaffold → write the grader → generate truth and control routes → write the docs → run the gates → submit → record the verdict. Each step produces a file the next step reads; do not skip ahead.
@@ -135,7 +151,7 @@ This runs `e_gate.py`: hygiene, preflight, controls, lint, visibility, replay of
 | Second run raises `FileNotFoundError` | `truth.json` was deleted; use `chmod 000` |
 | `reference` fails only sometimes | The tolerance is below the measurement noise; widen it or fix the model |
 
-## 8. Submit and record
+## 8. Submit, receipt, ledger
 
 Only after exit code 0:
 
@@ -156,7 +172,7 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
-## Pitfalls already paid for
+## Pitfalls
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -168,7 +184,7 @@ Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, 
 | `novel` fires | the issue id, repo name or an upstream snippet reached the instruction | keep them in provenance only |
 | Passes locally but oracle is 0 on the platform | `solve.sh` copies a file the image does not have | run `solution/solve.sh` end to end and check the exit code |
 
-## Definition of done
+## Checklist
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
@@ -184,7 +200,7 @@ Name the three test signals when you write the grader: **F2P** (the failing sequ
 - [ ] `e_gate` exits 0.
 - [ ] The ledger has the run id and the receipt's P0/P1 lists.
 
-## Files
+## References
 
 - `references/sources.md` — defect ledger: used, verified-not-used, rejected.
 - `references/receipt-outcomes.md` — recurring rubric verdicts and their fixes.

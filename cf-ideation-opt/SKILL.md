@@ -5,6 +5,22 @@ description: Use when authoring a TB200/CosmosForge optimisation task for lane B
 
 # Lane B: authoring a paper-defined optimisation task
 
+## Map
+
+| Stage | Section |
+|---|---|
+| What fails, and how a task dies | 0 |
+| Source: which paper defines the problem | 1 |
+| Package shape | 2 |
+| Grader and isolation | 3 |
+| Control roles | 4 |
+| Gate and calibration | 5 |
+| Instruction and docs | 6 |
+| Local gates | 7 |
+| Submit, receipt, ledger | 8 |
+| Pitfalls, checklist | Pitfalls, Checklist |
+
+
 Use this when you are choosing a structured optimisation problem defined by a paper
 or benchmark, generating our own instances, shipping a `.py` submission, and scoring
 a deterministic scalar objective.
@@ -17,7 +33,7 @@ Work order: **find the source -> verify it -> fix the shape -> size the instance
 -> build the package -> grader/isolation -> four roles -> gate -> docs -> four local
 gates -> local review -> submit -> read the receipt -> ledger.**
 
-## 0. What fails, in one page
+## 0. What fails, and how a task dies
 
 The genre criteria (`novel`, `difficult`, `scientifically_grounded`) judge the
 problem class, not the packaging. Lane B evidence:
@@ -45,7 +61,7 @@ clears the gate.** If it does, the shape is dead. Two levers, both needed:
 Before building, write one sentence in `provenance.json` under `why_not_textbook`:
 why a normally good heuristic cannot clear this gate. If you cannot write it, stop.
 
-## 1. Find the source
+## 1. Source: which paper defines the problem
 
 The source decides whether `novel` and `scientifically_grounded` can pass at all.
 Lane B accepts two kinds of source:
@@ -195,7 +211,7 @@ skeleton. `tools/tb200b/local_review.py <pkg>` is useful for format, oracle-nop
 and contract checks, but its genre bar is stricter than the platform's: a local
 genre failure is not automatically a platform failure, and vice versa.
 
-## 8. Submit, read the receipt, record
+## 8. Submit, receipt, ledger
 
 Always pass the task name as the third argument:
 
@@ -227,7 +243,7 @@ Both backends can stall. If a run has no build log after about an hour, cancel i
 and resubmit (B-07 waited four hours with only `k8s-attempt.json`). Labels
 increment; never reuse one.
 
-## 9. Pitfalls that cost real review slots
+## Pitfalls
 
 | pitfall | consequence | fix |
 |---|---|---|
@@ -241,7 +257,7 @@ increment; never reuse one.
 | same shape with a new map or new seeds | same genre verdict | change the decision problem or the model class |
 | mojibake (a garbled character) in Markdown | typo/readme warnings | write UTF-8 directly, not via PowerShell 5.1 `Set-Content` |
 
-## Checklist before you submit
+## Checklist
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 

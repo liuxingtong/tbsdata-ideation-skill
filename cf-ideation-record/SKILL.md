@@ -5,6 +5,24 @@ description: Build a CosmosForge/TB200 optimisation task whose instances are rea
 
 # Lane C: optimisation tasks from real records
 
+## Map
+
+| Stage | Section |
+|---|---|
+| The ten steps, in order | 0 |
+| Intake: the three questions | 1 |
+| Source: where the records come from | 2 |
+| Source audit: verify, do not trust | 3 |
+| Shape note (the `novel` defence) | 4 |
+| Package shape | 5 |
+| Build order: decoder, then roles | 6 |
+| Anchors | 7 |
+| Local gates | 8 |
+| Local review mirror | 9 |
+| Submit, receipt, ledger | 10 |
+| Pitfalls, checklist | Pitfalls, Checklist |
+
+
 The task shape you are building: the agent gets a folder of real recorded data, delivers one
 `.py` file, and is scored on the objective value of the plan it produces, against a hidden
 per-instance bar.
@@ -17,7 +35,7 @@ script can recompute the objective.
 there is a single known answer to compare against, or when the work is analysis rather than a
 decision.
 
-## The ten steps
+## 0. The ten steps
 
 | # | Do | Command | Green when | If it fails |
 |---|---|---|---|---|
@@ -35,7 +53,7 @@ decision.
 Use a label (`algo-c-b<N>`) that has never been used before. The remote folder is
 `<label>-<date>`, and the label is the only thing that keeps two runs apart.
 
-## 1. Three questions
+## 1. Intake: the three questions
 
 1. **What does the agent decide?** One sentence ("which job runs on which machine, in what
    order"). If you cannot say it in one sentence, the task is not formed yet.
@@ -54,7 +72,7 @@ needs no photolithography knowledge". Hiding the rules does not buy `agentic`; i
 domain content that earns `scientifically_grounded`. **The review judges the problem class, not
 whether the data is real.**
 
-## 2. Sources
+## 2. Source: where the records come from
 
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.
@@ -62,7 +80,7 @@ and what is dead. Read it before searching, so you do not re-test a rejected sou
 A source that honestly supports **three** instance families is enough. Do not manufacture a
 fourth by twiddling constants; that is padding, and the reviewer says so.
 
-## 3. Verify the source — this is a data audit, not a glance
+## 3. Source audit: verify, do not trust
 
 A header is a claim, not a fact. A source passed this step on this lane while being
 undecodable from its headers: the column named `Q` was a label and the column named
@@ -94,7 +112,7 @@ undecodable from its headers: the column named `Q` was a label and the column na
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
-## 4. The shape note
+## 4. Shape note (the `novel` defence)
 
 `authoring/NOTES.md` answers the three questions above, then records:
 
@@ -111,7 +129,7 @@ undecodable from its headers: the column named `Q` was a label and the column na
 If a rule cannot be sourced, computed or declared, the decode is a guess and the anchors are
 meaningless.
 
-## 5. Create the package
+## 5. Package shape
 
 ```powershell
 python handoff/algo/stages/c/_shared/pipeline.py scaffold <name>
@@ -203,7 +221,7 @@ Read it exactly like a platform receipt (§10). Two outcomes matter:
 Budget it honestly: the mirror costs 40 minutes, a platform slot costs 3.5 to 7 hours and is
 gone once spent. Do not submit a package that has not been through the mirror.
 
-## 10. Submit and read the receipt
+## 10. Submit, receipt, ledger
 
 ```powershell
 python tools/tb200b/cf_lane_b.py results <run> --output json
@@ -218,7 +236,38 @@ Work from the explanation, and map each one to a fix in `references/rubric-outco
 **Three criteria cannot be fixed by rewriting:** `novel`, `difficult`, `agentic`. When one of
 them fails, change the problem class; do not reword the instruction.
 
-## Before you submit: check the numbers
+## Lane specifics: the six things the grader must do
+
+1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
+   runs.
+2. Run the submission in a child process, which receives only view copies of the instances.
+3. On POSIX, drop the child to uid 65534 through `preexec_fn`.
+4. Create the output directory root-only, mode 0700, before the child starts.
+5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
+6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
+
+## Pitfalls
+
+| Trap | Cost |
+|---|---|
+| an objective that is mostly fixed overhead (a fixed cost per crane move made up 90.6–92.3 % of a 22.38 kWh plan) | the space is nearly forced: the reference was already at the move-count floor on 3 of 4 instances and a 150 s search gained 0.00 / 5.05 / 0.00 / 0.59 %, so `difficult` cannot pass |
+| hiding the rules to buy `agentic` (a compiled dispatcher with no source) | the reviewer reads it as "generic black-box combinatorial optimisation" and fails `scientifically_grounded` and `difficult`; the same problem with the rules documented scored 39/39 |
+| the delivered file imports something the verifier does not ship | a solver that calls it works in development and fails at grading: `well_specified`, and the oracle may not even run |
+| a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the audit in §3 kills it in an hour |
+| a header that lies (the column named `Q` was a label, `item_WEEK` held the quantity) | a decoder written to the header compiles and is silently wrong; reconcile totals instead |
+| a Dockerfile `COPY` of a file that does not exist | two image builds of 1.5–2.2 h each, run wasted (gate 1 now checks it) |
+| machine count in the text disagreeing with the data | one run: `well_specified` P0 + `typos` + `instruction_clarity` |
+| README quoting control numbers from an older engine | one run: `reviewable` + both explanation criteria |
+| hand-written anchors instead of generated ones | one run, five criteria |
+| `task.toml` `name` not matching the directory | `stale-slug`, one slot wasted |
+| child stderr on a pipe | the timeout branch raises `PermissionError` and no reward is written |
+| a rule stated in the instruction that the grader does not implement | `test_instruction_alignment`: an unenforced rule is a false promise |
+| the trivial anchor taken from a deliberately bad plan | the bar lands at 3x the reference and 0.4 cannot save it |
+| a flat objective | no 25 % gap exists (sum of completion times on factory data is like this) |
+| picking instances by stop count or window width | they either clear the bar by distance alone or no independent plan can |
+| a second package from the same data with other constants | padding; the reviewer asks what is different |
+
+## Checklist
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
@@ -259,38 +308,7 @@ Four things have failed on this lane:
   `tests/grade.py` that enforces it. If there is no such line, delete the bullet or write the
   check.
 
-## The grader must do these six things
-
-1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
-   runs.
-2. Run the submission in a child process, which receives only view copies of the instances.
-3. On POSIX, drop the child to uid 65534 through `preexec_fn`.
-4. Create the output directory root-only, mode 0700, before the child starts.
-5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
-6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
-
-## Traps we paid for
-
-| Trap | Cost |
-|---|---|
-| an objective that is mostly fixed overhead (a fixed cost per crane move made up 90.6–92.3 % of a 22.38 kWh plan) | the space is nearly forced: the reference was already at the move-count floor on 3 of 4 instances and a 150 s search gained 0.00 / 5.05 / 0.00 / 0.59 %, so `difficult` cannot pass |
-| hiding the rules to buy `agentic` (a compiled dispatcher with no source) | the reviewer reads it as "generic black-box combinatorial optimisation" and fails `scientifically_grounded` and `difficult`; the same problem with the rules documented scored 39/39 |
-| the delivered file imports something the verifier does not ship | a solver that calls it works in development and fails at grading: `well_specified`, and the oracle may not even run |
-| a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the audit in §3 kills it in an hour |
-| a header that lies (the column named `Q` was a label, `item_WEEK` held the quantity) | a decoder written to the header compiles and is silently wrong; reconcile totals instead |
-| a Dockerfile `COPY` of a file that does not exist | two image builds of 1.5–2.2 h each, run wasted (gate 1 now checks it) |
-| machine count in the text disagreeing with the data | one run: `well_specified` P0 + `typos` + `instruction_clarity` |
-| README quoting control numbers from an older engine | one run: `reviewable` + both explanation criteria |
-| hand-written anchors instead of generated ones | one run, five criteria |
-| `task.toml` `name` not matching the directory | `stale-slug`, one slot wasted |
-| child stderr on a pipe | the timeout branch raises `PermissionError` and no reward is written |
-| a rule stated in the instruction that the grader does not implement | `test_instruction_alignment`: an unenforced rule is a false promise |
-| the trivial anchor taken from a deliberately bad plan | the bar lands at 3x the reference and 0.4 cannot save it |
-| a flat objective | no 25 % gap exists (sum of completion times on factory data is like this) |
-| picking instances by stop count or window width | they either clear the bar by distance alone or no independent plan can |
-| a second package from the same data with other constants | padding; the reviewer asks what is different |
-
-## Files
+## References
 
 - `references/rubric-outcomes.md` — the 17 criteria that have actually failed on this lane, how
   each one failed, and the fix.

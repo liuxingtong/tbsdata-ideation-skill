@@ -5,6 +5,25 @@ description: Use when authoring CosmosForge/TB200 tasks on an open benchmark tha
 
 # Lane D: open-benchmark tasks (bottleneck routing)
 
+## Map
+
+| Stage | Section |
+|---|---|
+| The shape, which is what actually fails | 0 |
+| Source: a benchmark with no proven optimum | 1 |
+| Gate | 2 |
+| Package build | 3 |
+| Starter isolation | 4 |
+| Control roles | 5 |
+| Grader | 6 |
+| Instruction and README | 7 |
+| Local gates | 8 |
+| Local review, then submit | 9 |
+| Receipt and ledger | 10 |
+| Lane specifics: batch loop, receipt triage, ceilings | 11-13 |
+| Pitfalls, checklist | Pitfalls, Checklist |
+
+
 **Use when** you have an open benchmark with no published optimum and want to ship a batch of
 tasks where the agent submits one `plan.py` and the platform scores the objective.
 
@@ -321,7 +340,20 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
   writing a stronger reference per task works but turns an hour into a day, so at batch scale
   treat `difficult` as an accepted P1 remnant.
 
-## 14. Pitfalls already paid for
+## Lane specifics: what this skill cannot promise
+
+1. **`difficult`.** A competent one-shot heuristic can capture 60% of the gap. Suppressing it
+   needs a much stronger reference, which turns a one-hour task into a one-day task. `difficult`
+   is counted as P1 here (P1≤2 still passes).
+2. **`novel` / `agentic`.** After a dozen tasks of the same family, a reviewer may call it the
+   same problem again. The only real fix is changing the objective or the benchmark.
+3. **Reviewer variance.** The same shape got P1=0 on D-08 and P1=1 on D-05.
+4. **Throughput.** Instance supply is the ceiling: see `references/instances.md` for the current
+   inventory. XL is nearly used up — after the engine fix, twelve re-pooled leftovers sat at
+   0.3–1.5% margin, so only a few more tasks are worth building. X (n≤1,001) can carry a few more,
+   but a textbook solver gets closer on small instances.
+
+## Pitfalls
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -339,20 +371,7 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
 | console raises `UnicodeEncodeError: gbk` | Chinese rubric text printed to a gbk console | set `PYTHONIOENCODING=utf-8`, or write to a file |
 | `ngrams` fails | upstream scaffolding copied verbatim | copy the interface contract, write the prose yourself; keep overlap under 0.10 |
 
-## 15. What this skill cannot promise
-
-1. **`difficult`.** A competent one-shot heuristic can capture 60% of the gap. Suppressing it
-   needs a much stronger reference, which turns a one-hour task into a one-day task. `difficult`
-   is counted as P1 here (P1≤2 still passes).
-2. **`novel` / `agentic`.** After a dozen tasks of the same family, a reviewer may call it the
-   same problem again. The only real fix is changing the objective or the benchmark.
-3. **Reviewer variance.** The same shape got P1=0 on D-08 and P1=1 on D-05.
-4. **Throughput.** Instance supply is the ceiling: see `references/instances.md` for the current
-   inventory. XL is nearly used up — after the engine fix, twelve re-pooled leftovers sat at
-   0.3–1.5% margin, so only a few more tasks are worth building. X (n≤1,001) can carry a few more,
-   but a textbook solver gets closer on small instances.
-
-## 16. One-task checklist
+## Checklist
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
