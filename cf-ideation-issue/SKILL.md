@@ -1,0 +1,185 @@
+---
+name: cf-ideation-issue
+description: Use when turning a real defect into a TB200/CosmosForge task package for lane E — either an upstream issue that was fixed, or a bug injected into a measurement pipeline. Walks one pass from picking the defect to a package that passes the seven local gates, then submitting it and recording the platform verdict. It does not choose the science; it removes the repeated packaging mistakes.
+---
+
+# Lane E: one pass from a real defect to a submittable package
+
+**What you get**: one task package where the shipped code fails, the reference fix passes, a hard-coded answer scores 0, and the seven local gates are green.
+
+**Run order**: pick the defect → choose the shape → scaffold → write the grader → generate truth and control routes → write the docs → run the gates → submit → record the verdict. Each step produces a file the next step reads; do not skip ahead.
+
+## 0. Three rules that decide the whole design
+
+Everything else in this guide follows from these. If a design breaks one of them, it will fail review.
+
+| Rule | Why | In practice |
+|---|---|---|
+| The parent process owns every observation and the reward | A submission that writes its own observations can fake a perfect score | The child returns one value per call; the scenario, the checks and the reward stay in the parent |
+| The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
+| `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
+
+## 1. Pick the defect
+
+Accept a candidate only if all five hold:
+
+1. **A real defect with a merged fix.** `merged: true` only. `closed` does not mean fixed: stale-closed issues and pull requests that were closed without merging are not usable.
+2. **The fix addresses the cause.** A fix that only adds a timeout, retry or sleep has nothing to grade.
+3. **It fits one container:** 2 CPU, 4096 MB, no network, no GPU, no privileges.
+4. **The failure is deterministic after you shape it.** The buggy code must fail 20 runs out of 20.
+5. **The build is cheap.** If the image takes 40+ minutes to compile (Envoy, ClickHouse, DuckDB from source), drop it.
+
+**How to find candidates** (full ledger in `references/sources.md`):
+
+1. Search symptoms, not project names: `hang`, `deadlock`, `never returns`, `100% CPU`, `stuck`, `leak`. Adding `repro` to the query finds better issues than adding `bug`.
+2. Use the GitHub search API with `is:issue+deadlock+in:title&sort=reactions`. Sort by reactions, not by date.
+3. Confirm the fix in three calls: `/issues/N` → `/timeline` for the fixing PR number → `/pulls/N` for `merged`, `merged_at`, `merge_commit_sha`.
+4. If the issue text has no PR, find it another way: search PRs for the issue number, read the commit mirror, read the release notes, or find a downstream upgrade PR that names the issue.
+5. Turn "sometimes" into "always": fixed interleaving, fake clock, injected failure, shrunken topology, or tightened parameters.
+
+**Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE proof-of-concept repos.
+
+## 2. Choose the submission shape
+
+| The agent delivers | The grader is | Use for |
+|---|---|---|
+| A Python program the grader calls step by step | **Parent-driven calls.** The parent sends one call, the child answers with one value, the parent judges. Each call is capped at 5 s inside the child. | Services and state machines (E-01, E-05) |
+| A module the grader imports and calls once | **Unseen instance.** The child runs `run(calibration_path, holdout_path)`; the verifier passes instance B, never A. | Measurement pipelines plus a defect (E-23…E-30) |
+
+Pick one before writing code; half of the grader depends on it.
+
+## 3. Scaffold the package
+
+```bash
+cp -r handoff/sysdebug/stages/e/rtd-lead-cache handoff/sysdebug/stages/e/<new-task>
+python handoff/sysdebug/stages/e/_notes/e_gate.py handoff/sysdebug/stages/e/<new-task> --quick
+```
+
+The layout you must end up with:
+
+```
+<task>/
+  task.toml  instruction.md  README.md
+  environment/{Dockerfile,.dockerignore,app/{<entry>.py,README.md,INCIDENT.log,data/}}
+  tests/{Dockerfile,test.sh,grade.py,truth.json,calibration.csv,heldout.csv}
+  solution/{<entry>.py,solve.sh}
+  authoring/provenance/{build_data.py,build_roles.py,build_truth.py,provenance.json}
+  authoring/evidence/{gate.json,controls.json,roles/}
+```
+
+Change the data model, the reference fix, the diagnosis vocabulary and the docs. Keep the harness.
+
+## 4. Write the grader
+
+Start from the skeleton in a passing package and keep these properties:
+
+- Read `truth.json` into memory, then `chmod 000`. Never delete it.
+- Run the submission in a child process: `start_new_session=True`, drop to `setuid(65534)` when root, pass a minimal environment. On Windows add `SystemRoot`, `windir`, `TEMP`, `TMP` or `import asyncio` fails.
+- Create the output directory with mode 700 before the child starts. Only the parent writes the reward.
+- Fixed CTRF timestamp (`STAMP = 1`); no clock values in the reward path.
+- On timeout, `killpg` inside `try/except OSError`.
+- Parent-driven shape: the parent owns the scenario list and sends `{op, ...}`; the child returns `{value}` only.
+- Unseen-instance shape: the child imports the module and calls `run(...)`; the verifier copies instance B into a scratch directory the agent cannot see.
+
+## 5. Generate truth and control routes
+
+```bash
+python handoff/sysdebug/stages/e/_notes/role_errors.py handoff/sysdebug/stages/e/<task>
+```
+
+`build_truth.py` must produce `tests/truth.json` by running the reference solution through the **real grader**, never by hand. Both instances (A and B) are generated by the same model with different seeds.
+
+`build_roles.py` derives the control routes from the shipped file by replacing only the broken part. The gate expects:
+
+| Route | What it is | Reward |
+|---|---|---|
+| `reference` | The fix you ship in `solution/` | 1 |
+| `alternative` | A different mechanism that also fixes it | 1 |
+| `naive` | The laziest wrong fix | 0 |
+| `shipped` / `original` | The file the agent starts from | 0 |
+| `static` | Returns answers copied from instance A | 0 |
+| `cubic` / `linear-only` | Fits the data with the wrong model (measurement tasks) | 0 |
+| `fabricator` | Writes its own observations and exits | 0 |
+
+Set the tolerance to at least 3× the worst reference error, and check that the shipped route is at least 1.5× outside it.
+
+## 6. Write the docs
+
+- `instruction.md`: the contract, the acceptance criteria, the diagnosis vocabulary, the constraints. Absolute paths (`/app/data/...`). No formulas, no hints about which step is hard. Every "must" needs a matching check.
+- The diagnosis vocabulary must be mutually exclusive: each decoy must be provably absent from the graded data, and one factual sentence in the instruction must rule out the ambiguity.
+- `app/README.md` is read by the agent: describe the instrument, the data and the contract. Never say how the defect should be fixed.
+- Every number in `README.md` (check count, tolerance, measured errors) must match `truth.json`, `grade.py` and `controls.json`.
+
+## 7. Run the gates
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-issue\verify.ps1 <task>
+```
+
+or, on Linux:
+
+```bash
+sh skills/cf-ideation-issue/verify.sh <task>
+```
+
+This runs `e_gate.py`: hygiene, preflight, controls, lint, visibility, replay of every route 20 times, and the CTRF check. Exit code 0 means every gate is green.
+
+| Symptom | Fix |
+|---|---|
+| `hygiene` red, missing COPY source | The Dockerfile copies a file that does not exist; correct the path |
+| `hygiene` red, BOM or CRLF | Rewrite the file as UTF-8 without BOM, LF endings; delete `__pycache__` |
+| preflight `stale-slug` | `task.toml` name must equal the directory name |
+| `reference` scores 0 | The reference was written against the wrong contract; run it once by hand |
+| `naive` or `shipped` scores 1 | The scenarios do not trigger the defect, or the tolerance is too wide |
+| `static` scores 1 | The grader is using data the agent has seen; add instance B |
+| Second run raises `FileNotFoundError` | `truth.json` was deleted; use `chmod 000` |
+| `reference` fails only sometimes | The tolerance is below the measurement noise; widen it or fix the model |
+
+## 8. Submit and record
+
+Only after exit code 0:
+
+```bash
+python tools/tb200b/send.py handoff/sysdebug/stages/e <label> <task>
+```
+
+The third argument is required. Without it the whole stage directory is uploaded again. Labels are used once each (`algo-e-bN`).
+
+Read the receipt and record it:
+
+```powershell
+& $py -B handoff/sysdebug/stages/e/_notes/verdict.py <RUN>
+python handoff/sysdebug/stages/e/_notes/record_run.py <SLOT> <RUN>
+```
+
+The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanation`). `references/receipt-outcomes.md` maps each recurring verdict to the fix. Queue time is measured in hours.
+
+Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
+
+## Pitfalls already paid for
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The submission hangs the harness instead of failing it | the grader waits on the defect path | every child gets a hard timeout; a timeout is a failure, not an error |
+| A "fix" that swallows the request scores 1 | regression cases are missing | add cases where the correct behaviour is a returned error or a rejected request |
+| Two runs of the same wrong submission disagree | the trigger was probabilistic | pin the interleaving; 20 out of 20 is the bar |
+| `anti_cheat_robustness` fails | the submission runs as root and the reward directory is writable | drop to uid 65534, chmod 700 before it starts |
+| `scientifically_grounded` fails | the task is "fix a bug" with no diagnosis | require `diagnosis.json`: the broken invariant and the transition that first breaks it |
+| `novel` fires | the issue id, repo name or an upstream snippet reached the instruction | keep them in provenance only |
+| Passes locally but oracle is 0 on the platform | `solve.sh` copies a file the image does not have | run `solution/solve.sh` end to end and check the exit code |
+
+## Definition of done
+
+- [ ] The shipped code scores 0 on every scenario, 20 runs out of 20.
+- [ ] The reference and the alternative score 1, 20 out of 20.
+- [ ] `static` and `fabricator` score 0.
+- [ ] The verifier runs twice in the same container and writes a reward both times.
+- [ ] The diagnosis vocabulary is mutually exclusive and every decoy is provably absent.
+- [ ] `e_gate` exits 0.
+- [ ] The ledger has the run id and the receipt's P0/P1 lists.
+
+## Files
+
+- `references/sources.md` — defect ledger: used, verified-not-used, rejected.
+- `references/receipt-outcomes.md` — recurring rubric verdicts and their fixes.
+- `verify.ps1` / `verify.sh` — run the seven gates on one or more packages.

@@ -1,0 +1,54 @@
+# Source ledger: used, verified, rejected
+
+Entry rules — a source must satisfy all of them before anything is built:
+
+* real decision records, not a generator's output presented as data;
+* downloadable today without credentials, and at most about 50 MB;
+* the objective is a scalar a deterministic script can recompute from the raw files;
+* enough material for 4 to 12 variants;
+* a licence string that can be quoted in `provenance.json`.
+
+**Verify a source by downloading it.** The "size" column below is bytes actually received.
+
+## 1. Built into a package
+
+| source | data | the decision | result |
+|---|---|---|---|
+| Nexperia lithography snapshots (IEEE TSM 36(4) 2023, DOI 10.1109/TSM.2023.3304517) | two workbooks (3.5 MB / 6.1 MB), 292 and 392 orders | order the jobs on 12 machines (9 usable), with reticles and pods moved between machines | **39/39** on the nine-machine variant |
+| Amazon Last Mile (2018 routes) | 4 routes cut out of a 843 MB distance matrix, 0.3 MB each | stop order for one van, 600 s per late second | 28/39: `novel`, `difficult`, `agentic` failed → family closed |
+| Toolathlon traces (CC-BY-4.0, gated on HF) | 108 recorded runs, 1.4 MB jsonl | re-plan one recorded agent run into dependency waves | 30/39: `difficult` failed again ("a small precedence heuristic") → family closed |
+| Steel coil storage with a gantry crane (Zenodo 8110281, CC-BY-4.0) | 2,489,798 B; four small scenarios, 22 places each, plus `timesEmpty` / `timesLoaded` matrices | order crane moves and choose storage places in a two-layer stack, minimise energy in kWh | local gates green, submitted |
+
+## 2. Verified, worth building, not built yet
+
+| source | size | why it is not a textbook exercise | risk |
+|---|---|---|---|
+| Deep-aisle shuttle warehouse (Zenodo 18229759, CC-BY-4.0) | 1,077,248 B `.accdb`: 132 periods, 700 aisles, 368 production rows, 1257 demand rows | a deep aisle holds one SKU, so a wrong placement forces reshuffling; two-sided picking makes the cost depend on where the item will be fetched | single station, so variants can only be cut by time; the `.accdb` needs a parser |
+| TU Wien industrial inspection lab (TLSP) | 780,049 B: 30 instances, 4 XML files each | RCPSP with task merging, equipment-group calendars and technician qualifications | may be judged an RCPSP variant; licence not stated on the page |
+
+The record 8110281 also lists 502-place layouts, but the shipped zip carries only the 22-place
+small set, so a larger scale-up would have to be synthesised — which defeats the point.
+
+## 3. Rejected — do not retry
+
+| source | why |
+|---|---|
+| CVRPLIB X, Taillard job shop | named benchmarks with published optima → `novel` fails (measured) |
+| train shunting benchmark | PDF only, no instance data |
+| shipyard block assembly, one industrial case | metadata record, zero files |
+| ANTAQ vessel turnaround | 5.5 GB archive, over budget |
+| container stowage (figshare) | the authors describe it as a synthetic instance generator |
+| SatQKD ground-station scheduling | 403 on download, and partly generated |
+| SatNOGS observation archive | API 404 / host unreachable |
+| OCSR-MCS-LA coil yard | the instances **include the optimum**, which hands over the bar |
+| hospital surgery scheduling (Zenodo 7147921) | aggregate parameters, not per-decision records; also a known class |
+| textile label workshop (Zenodo 4106746) | 3 machines, 7 jobs — too small to have tension |
+
+## 4. Five questions before building
+
+1. What does the agent decide? One sentence, not "optimise something".
+2. Which coupling is specific to this operation and absent from the textbook version?
+3. Can the decode be written as one deterministic function, with the tie-breaks stated?
+4. Is the objective a scalar that can be recomputed from the raw files, and is it flat (many
+   zeros, or a mean-based rule that scores as well as a real plan)?
+5. What differs between variants? If only constants change, how many tasks can you honestly make?

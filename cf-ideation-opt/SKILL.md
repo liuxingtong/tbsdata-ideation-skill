@@ -1,0 +1,262 @@
+---
+name: cf-ideation-opt
+description: Use when authoring a TB200/CosmosForge optimisation task for lane B (a paper-defined variant), from finding the paper or benchmark behind a problem to a package that passes the four local gates, and for reading the platform verdict afterwards. Covers source hunting (including MCM/ICM themes and the papers behind them), the shape test, the gate arithmetic, the verifier isolation harness, the four control roles, the four local gates, the submit/receipt/ledger loop, and the known failure modes. It does not choose the science or the genre.
+---
+
+# Lane B: authoring a paper-defined optimisation task
+
+Use this when you are choosing a structured optimisation problem defined by a paper
+or benchmark, generating our own instances, shipping a `.py` submission, and scoring
+a deterministic scalar objective.
+
+Do not use it when the problem is a textbook model as-is (TSP, knapsack, graph
+colouring, plain MAPF/join/FJSP), the instances are a public contest set, or a
+straightforward heuristic written from the statement clears the gate.
+
+Work order: **find the source -> verify it -> fix the shape -> size the instances
+-> build the package -> grader/isolation -> four roles -> gate -> docs -> four local
+gates -> local review -> submit -> read the receipt -> ledger.**
+
+## 0. What fails, in one page
+
+The genre criteria (`novel`, `difficult`, `scientifically_grounded`) judge the
+problem class, not the packaging. Lane B evidence:
+
+| shape | platform verdict | status |
+|---|---|---|
+| MAPF dense formation (den312d, B-01) | all four checks pass | live (1) |
+| same MAPF, different map (maze/random32/random64/warehouse) | `novel`, `difficult`; "a no-search greedy dispatch clears all gates" | dead (4) |
+| join ordering (JOB-derived, our cost model) | `novel` + `scientifically_grounded` | dead |
+| flexible job-shop + setups, old gate (0.4 of the gap) | `difficult`/`novel`/`scientifically_grounded`; "no-search greedy clears all eight hidden gates" | dead |
+| same job-shop, gate tightened to `1.10 * reference` (b13) | still `difficult`/`scientifically_grounded`/`novel`; "small synthetic, an undergraduate could do it in days" | dead (gate tightness is not a genre fix) |
+
+The test: **read the statement, write a "normally good" heuristic, and see if it
+clears the gate.** If it does, the shape is dead. Two levers, both needed:
+
+1. **Gate tightness.** `trivial + 0.4*(reference - trivial)` is too loose when the
+   trivial anchor is weak. The B-lane decision on 2026-12-09 is
+   `gate = 1.10 * reference` (within 10% of the reference). It removed the
+   "greedy clears the gate" finding, but the tasks still failed as standard
+   synthetic problems. Tightening is necessary, not sufficient.
+2. **Problem class.** The model must not be a textbook one. Either the coupling is
+   specific to the scenario, or the solver has to *discover* the model from the
+   data before optimising. Renaming or reskinning a standard model does not help.
+
+Before building, write one sentence in `provenance.json` under `why_not_textbook`:
+why a normally good heuristic cannot clear this gate. If you cannot write it, stop.
+
+## 1. Find the source
+
+The source decides whether `novel` and `scientifically_grounded` can pass at all.
+Lane B accepts two kinds of source:
+
+1. **A paper or benchmark that defines the model.** The paper states the decision,
+   the objective, the constraints and the instance distribution; the benchmark
+   publishes instances or a generator. Examples: movingai for MAPF, JOB for join
+   ordering, PSPLIB for RCPSP, OR-Library for scheduling and packing,
+   TSPLIB/CVRPLIB for routing.
+2. **A modelling-competition theme plus the papers behind it.** MCM/ICM problems
+   (mathmodels.org, COMAP) are scenarios, not models: take the theme, then find
+   one to three operations-research papers that formalise it. Examples:
+   - MCM 2016 Problem D (airport security) -> checkpoint queueing and staffing
+     (discrete-event simulation plus a staffing MILP);
+   - MCM 2017 Problem C (truck platooning) -> platoon routing and coordination
+     (multicommodity network flow);
+   - MCM 2022 Problem E (forest carbon) -> land-use allocation under a carbon
+     objective.
+   Use the papers for the model and the instance distribution; never copy the MCM
+   statement, data or figures.
+
+Search routes that work from this workstation: Google Scholar / Semantic Scholar
+/ arXiv for the model name plus "benchmark" or "instances"; the benchmark sites
+themselves (movingai, OR-Library, PSPLIB, JOB repository, CVRPLIB); and the
+reference list of a recent survey. Prefer a paper that reports the instance
+generator or a public instance set over one that only reports results.
+
+Hard conditions (any missing -> stop and pick another source):
+
+- the model has a deterministic scalar objective computable on CPU in seconds;
+- instances come from a public benchmark or our fixed-seed generator; there is no
+  public answer we would be tempted to reuse as the gate;
+- the licence allows the use (write it into `provenance.json`; if unclear, ship a
+  generator and no upstream bytes);
+- it can yield 4-12 variants (different sites, days, sizes), not one anecdote.
+
+Verify by downloading, not by reading abstracts: download, count rows and fields,
+check ranges and determinism, and note the checksum or the generator command.
+Record every candidate in `authoring/provenance/sources-b.md`: URL, version,
+licence, why accepted or rejected. If you cannot verify it, write "unverified";
+do not guess.
+
+Before building, run the shape test on the chosen source: write the "normally
+good" heuristic from the paper's model. If it clears a `1.10 * reference` gate,
+the source is not hard enough; find another.
+
+## 2. Package shape
+
+Clone `handoff/algo/stages/b/accepted/mapf-dense-formation/` and change only the
+instance generator, the solvers/roles, and the docs:
+
+```
+<task>/
+  task.toml  instruction.md  README.md
+  environment/{Dockerfile,.dockerignore,app/{instances.json,<entry>.py,bench.py,README.md}}
+  tests/{Dockerfile,test.sh,grade.py,truth.json}
+  solution/{<entry>.py,solve.sh}
+  authoring/provenance/{build_instances.py,sources-b.md,provenance.json}
+  authoring/evidence/{gate.json,controls.json,roles/{naive.py,alternative.py}}
+```
+
+Keep the grader skeleton, Dockerfiles, `.dockerignore` and `bench.py` structure
+unchanged; only the domain logic changes. Fewer edits means the four gates stay
+reproducible.
+
+## 3. Grader and isolation
+
+- Read `truth.json` into memory, then `os.chmod(TRUTH, 0o000)`. Do not `unlink`:
+  a second verifier run must still work.
+- Run the submission in a child process with
+  `Popen(..., user=65534, group=65534, extra_groups=[], start_new_session=True)`.
+  Copy the submission into the child's own `scratch/` (777); keep
+  `/logs/verifier` root-only (700); send `stderr` to a file, never a pipe; kill
+  the process group on timeout.
+- The parent validates the answer and recomputes the objective itself; never read
+  a number reported by the submission. CTRF `start/stop` is a constant (no clock).
+- This `Popen(user=...)` harness is the one that made `anti_cheat_robustness` and
+  `verifier_execution_isolation` pass after the warehouse repair. A `preexec_fn`
+  version was rejected as "not a robust child harness".
+
+## 4. Four control roles
+
+| role | what it is | requirement |
+|---|---|---|
+| `reference` | `solution/<entry>.py` | reward 1 |
+| `alternative` | an independent algorithm family, not a constant tweak | reward 1, every hidden instance <= gate |
+| `naive` | the laziest legal shortcut (input order, nearest neighbour, first fit) | reward 0, at least 25% worse than the reference |
+| `empty` | no submission | reward 0 |
+
+An alternative that beats the reference is fine; it is independent evidence.
+
+## 5. Gate and calibration
+
+Write the same formula in `instruction.md`, `README.md` and `gate.json`:
+
+```
+lane default   gate = trivial + alpha * (reference - trivial)   alpha in (0.3, 0.5), default 0.4
+tightened      gate = 1.10 * reference                         (B lane, 2026-12-09)
+```
+
+Calibrate through the real `tests/grade.py`, always with three extra probes:
+
+1. `naive` must be reward 0 and `|naive - reference| / reference >= 0.25`;
+2. `alternative` must be reward 1 on every hidden instance;
+3. write a **no-search greedy** and a **short hill climb** yourself (do not ship
+   them) and run them through the grader. If either clears the gate, tighten the
+   gate or change the instances before submitting.
+
+For a minimisation problem `gate >= reference` (the reference itself must pass).
+Build `gate.json` from the shipped bytes and render every README number from it;
+never hand-copy numbers.
+
+## 6. Instruction and docs
+
+- `instruction.md`: objective (including rounding), input schema, delivery
+  signature, budget (28800 s to solve, 600 s to grade, 2 cores, no network,
+  standard library), the gate formula, all-instances-or-zero, determinism.
+  Every rule must match the grader word for word: a "waiting is free" sentence
+  against a `len(path)-1` cost once failed three criteria at once.
+- `## Difficulty` must state (a) whether the data is real or synthetic and
+  (b) who does this work in the real world. No decorative bold. Every number
+  comes from `gate.json` or `controls.json`.
+- `provenance.json`: which paper/benchmark defines the problem, where the
+  instances come from, and the licence.
+
+## 7. Four local gates
+
+Run all four; exit code 0 on every one before submitting:
+
+```powershell
+python tools/tb200b/opt_controls.py <pkg> --strict
+python tools/tb200b/preflight_package.py <pkg> --json
+python tools/tb200b/operators.py lint <pkg>
+python tools/tb200b/visibility_check.py <pkg> --quiet
+```
+
+Or run the bundled wrapper:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-opt\verify.ps1 <pkg>
+sh skills/cf-ideation-opt/verify.sh <pkg>
+```
+
+Before the last gate: delete `__pycache__`; keep `.sh` and Dockerfiles LF and
+BOM-free; confirm `bench.py` passes with the reference and fails with the shipped
+skeleton. `tools/tb200b/local_review.py <pkg>` is useful for format, oracle-nop
+and contract checks, but its genre bar is stricter than the platform's: a local
+genre failure is not automatically a platform failure, and vice versa.
+
+## 8. Submit, read the receipt, record
+
+Always pass the task name as the third argument:
+
+```powershell
+python tools/tb200b/send.py handoff/algo/stages/b <label> <task>
+```
+
+Without the task name, `send.py` submits every package in the stage directory
+that has green controls. That happened twice here (b11 and b14), burning slots.
+After submitting, move the package out of the stage directory (`accepted/`,
+`submitted/`, `stopped/`), otherwise the next batch picks it up again.
+
+Read the verdict per task:
+
+```powershell
+python tools/tb200b/cf_lane_b.py results <run> --details
+$py = Join-Path $env:TEMP 'tb200b-cf-0713\Scripts\python.exe'
+& $py -B tools/tb200b/run_verdict.py <run>
+```
+
+Record the pass or the repair:
+
+```powershell
+$env:TB200_LEDGER='handoff/algo/ledger-b.json'
+python tools/tb200b/week.py add --slot B-xx --task <task> --run run-xxxx --p0 0 --p1 1 --p2 0 --note "..."
+```
+
+Both backends can stall. If a run has no build log after about an hour, cancel it
+and resubmit (B-07 waited four hours with only `k8s-attempt.json`). Labels
+increment; never reuse one.
+
+## 9. Pitfalls that cost real review slots
+
+| pitfall | consequence | fix |
+|---|---|---|
+| `send.py` without the task name | the whole stage directory is resubmitted (b11, b14) | three arguments; move the package out afterwards |
+| statement says waiting is free while the grader charges it | 3 rubric failures at once | rules and grader word for word |
+| README keeps the template's old parameters or gate range | `task_readme` + `difficulty_explanation_quality` fail | render every number from `gate.json` |
+| `__pycache__` in the package | `no_extraneous_files` fails | delete before the last gate |
+| weak trivial anchor + 40%-of-gap gate | a no-search greedy clears the gate | `1.10 * reference`, or change instances |
+| reference seeded by `CRC(id)` | seed scans and shipped numbers drift | use a fixed seed such as `Random(7)` |
+| local reviewer's genre verdict | differs from the platform's | use it for contract/isolation only |
+| same shape with a new map or new seeds | same genre verdict | change the decision problem or the model class |
+| mojibake (a garbled character) in Markdown | typo/readme warnings | write UTF-8 directly, not via PowerShell 5.1 `Set-Content` |
+
+## Checklist before you submit
+
+- [ ] `provenance.json` names the paper and the instance source; the instruction never does.
+- [ ] The natural greedy (nearest neighbour, due-date order, ratio sort) scores 0 on at least one
+      graded instance - measured, not assumed.
+- [ ] The `gate.json` formula string matches the arithmetic in `instances[].gate`; alpha is 0.4.
+- [ ] `opt_controls.py --strict` gives 1/1/0/0 and the naive route is at least 25% worse.
+- [ ] `preflight_package.py` 0 errors, `operators.py lint` 0 guards, `visibility_check.py` clean.
+- [ ] The submission runs as nobody and the reward directory is chmod 700 before it starts.
+- [ ] README has Difficulty / Reference solution / Verification, numbers rendered from `gate.json`.
+- [ ] No `__pycache__`; every file in the package is referenced by the instruction or the grader.
+
+## References
+
+- Author contract: `handoff/algo/prompts/COMMON.md`
+- Lane B brief: `handoff/algo/prompts/LANE-B.md`
+- Licence and sources: `handoff/algo/LICENSE-FINDINGS.md`
+- Ledger: `handoff/algo/ledger-b.json`
+- Accepted skeleton: `handoff/algo/stages/b/accepted/mapf-dense-formation/`

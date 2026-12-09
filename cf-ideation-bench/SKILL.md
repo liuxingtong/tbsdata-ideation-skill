@@ -1,0 +1,375 @@
+---
+name: cf-ideation-bench
+description: Use when authoring CosmosForge/TB200 tasks on an open benchmark that has no proven optimum (lane D, CVRPLib XL bottleneck routing). It covers the shape test that decides novel/difficult/agentic, the start/reference/gate arithmetic, the shipped-starter isolation rule, the four control roles, the anti-cheat grader, the four local gates, the local review loop, the receipt-to-ledger loop, and the pitfalls already paid for. Follow it once end to end; it is written to be executed, not browsed.
+---
+
+# Lane D: open-benchmark tasks (bottleneck routing)
+
+**Use when** you have an open benchmark with no published optimum and want to ship a batch of
+tasks where the agent submits one `plan.py` and the platform scores the objective.
+
+**Do not use when** the optimum is known (that is an answer-matching task), the task needs
+network or GPU, or a single textbook solver already clears the bar.
+
+**Order:** pick the shape → measure instances → build the package → four local gates →
+local review → submit → read the receipt → record the ledger.
+
+If you only read one section, read §0 and §4: those two decide whether the task survives review
+and whether the bar is real.
+
+## 0. The shape is the only thing that fails again and again
+
+`novel`, `difficult` and `agentic` judge the **problem class**, not the data and not the bar.
+Measured on this lane:
+
+| Shape | Verdict | Outcome |
+|---|---|---|
+| CVRPLib XL, minimise total distance | "textbook Clarke-Wright … exactly what a competent solver writes" | dead (D-01) |
+| PACE 2025 minimum dominating set | greedy + prune named as the expected solution | dead (D-02) |
+| CVRPLib XL, minimise the **longest single route**, shipped starter only optimises total distance | P0=0, P1=0 or 1 | alive (D-03 onward) |
+
+The test is one sentence: **read the instruction, write a "normally good" heuristic, and see
+whether it beats the gate.** If it does, the shape is dead and no amount of α tuning helps — the
+gate is pinned between `start` and `reference`, and α only moves between 0.3 and 0.5.
+
+What makes this shape alive is **a mismatch between the objective and the shipped starter**: the
+starter is a textbook Clarke-Wright plus total-distance local search, while the task scores the
+bottleneck. A sum-driven local search *refuses* the moves that lower the bottleneck, because they
+raise the total distance. Write that sentence into `provenance.json` as `why_not_textbook`; if you
+cannot write it, do not build the package.
+
+## 1. Sourcing: finding a benchmark that qualifies
+
+A source is usable only if all five hold. Check them **by downloading and measuring**, never from
+an abstract or a README.
+
+1. **No proven optimum.** The release paper or site says the values are best-known records, not
+   optima (CVRPLib XL was issued for a best-known-solution challenge). A library that publishes
+   proven optima, or that a strong open-source solver already solves to optimality, is disqualified
+   before any task design.
+2. **Instance-as-is with a deterministic score.** The objective is a scalar the verifier can
+   recompute from the submitted file: integer distances, no wall clock, no randomness, no external
+   service.
+3. **Fits the grading box.** 2 CPUs, 4,096 MB, no network, no GPU. The reference must solve one
+   instance in seconds to a couple of minutes, and the n×n distance matrix must fit in memory
+   (about 4,500 customers is the practical ceiling for a Python list-of-lists).
+4. **Enough instances for a batch.** Six per task (three public, three hidden) and twenty-plus per
+   family, otherwise the batch stops after one task. Check how many instances exist before
+   designing anything.
+5. **A natural wrong-objective starter.** You must be able to ship a small, textbook-grade solver
+   for a *different* objective than the one scored, in one file, with no network. If the only
+   sensible starter already optimises the scored objective, the shape is dead on arrival.
+
+Then run the shape test: download five to ten instances, write the starter and a "competent"
+heuristic, and compare against the gate (`start + 0.40*(reference-start)`). If the competent
+heuristic clears the gate on most instances, the source fails §0 and no packaging work will save it.
+
+Candidate list for this lane, with outcomes (do not re-litigate the dead ones):
+
+| source | status | note |
+|---|---|---|
+| CVRPLib XL (2026 set-21) | **alive** | bottleneck objective + total-distance starter; this lane's batch |
+| CVRPLib X (n≤1,001) | backup | same interface as XL, smaller; more room for a textbook solver |
+| PACE 2025 dominating set | dead | greedy + prune is the expected solution (`novel`/`difficult`/`agentic`) |
+| QOBLIB, BOBILib, MPSPLib, fuzzy JSP | untested | listed in the lane plan; apply the five tests above first |
+
+### Instances: id space, probing, selection
+
+CVRPLib instance ids are the numbers in its download URL:
+`https://galgos.inf.puc-rio.br/cvrplib/en/download/instance/<sid>`.
+
+| sid range | family | customers |
+|---|---|---|
+| 286–385 | **XL** (2026 set-21, this lane's source) | 1,328–9,000+ |
+| 175–245+ | X | 181–1,001 |
+
+```powershell
+python tools/tb200b/pipe_d.py pool --ids 287,288,289     # download + measure start/reference/gate
+python tools/tb200b/pipe_d.py plan --tier 2000 --window 800 --min-gap 2 --min-margin 1.3
+```
+
+Each pooled instance stores `start`, `reference`, `gate`, `gap_pct`, `margin_pct`.
+`gap_pct = (start-reference)/start` is how much room the task has; `margin_pct` is how far the
+gate sits above the reference. Higher gap means a more meaningful task (the gate asks for 60% of
+the gap). Use `min-gap 5` and `min-margin 3` when the pool allows; below `2 / 1` inspect by hand.
+`gap_pct = 0` instances are degenerate and `build` refuses them.
+
+**Pool numbers are a shortlist signal only.** They are measured with whatever engine existed when
+`pool` ran; `build` re-measures the shipped bytes. After any engine change, re-pool before you
+trust a margin.
+
+## 2. The gate
+
+```
+gate = floor(start + 0.40 * (reference - start))        per instance
+```
+
+- `start` — the longest route produced by **the file you ship** as `environment/app/plan.py`.
+- `reference` — `solution/plan.py`: same construction, plus a bottleneck-aware balance search.
+- Hard constraints: `gate ≥ reference` (the reference must pass its own bar), `naive` at least
+  25% worse than `reference`, and `alternative` at or below `gate` on **every hidden instance**.
+  `build` refuses a package whose alternative misses any hidden gate.
+- Every published number (README table, instruction range, `max_routes`) is rendered from
+  `authoring/evidence/gate.json`; never retype it.
+
+## 3. Build
+
+```powershell
+$env:TB200_LEDGER='handoff/algo/ledger-d.json'
+python tools/tb200b/pipe_d.py build --name <task> --tier "<range> customer" `
+    --customers "<range>" --public <sid,sid> --hidden <sid,sid,sid> --check
+```
+
+The package tree (cloned from `handoff/algo/template-d/`):
+
+```
+instruction.md  README.md  task.toml
+environment/{Dockerfile,.dockerignore,app/{plan.py,model.py,bench.py,instances.json,README.md}}
+tests/{Dockerfile,test.sh,grade.py,truth.json}
+solution/{plan.py,solve.sh}
+authoring/provenance/{build_instances.py,provenance.json,raw/*.vrp}
+authoring/evidence/{gate.json,controls.json,pipeline.json,roles/{alternative.py,naive.py}}
+```
+
+`--check` runs the alternative against every hidden instance and then the four gates. It also
+removes `__pycache__`, deletes raw instances the task does not use, and renders the README table
+from `gate.json`.
+
+## 4. Starter isolation (the rule that cost the most)
+
+A local review rejected a package with one sentence: *"change `solve()` to call `_balance` and it
+passes everything."* The generator had cut the reference at `def solve(`, which kept the balancing
+stage inside the file shipped to the agent.
+
+Rules:
+
+1. Cut the reference at **`def _length(`** — neither `_balance` nor `_drain` may reach the image.
+2. Replace the module docstring with a neutral one. The original said "Reference answer … Stage 2",
+   which is a hint.
+3. Ship only the total-distance `solve()`, and say in the instruction that it optimises the total
+   distance, not the scored objective.
+
+`alternative.py` is regenerated from the same head every build. Never hand-edit it and skip the
+calibration: one package claimed 1882/2906/4907 in its README while the files produced
+2342/2984/5247.
+
+## 5. The four roles
+
+| Role | What it must be | Expected reward |
+|---|---|---|
+| `reference` | `solution/plan.py` | 1 |
+| `alternative` | same construction, **different acceptance rule** (first-improvement drain) | 1, ≤ gate on every hidden instance |
+| `naive` | laziest legal plan (nearest neighbour / first fit) | 0, at least 25% worse than reference |
+| `empty` | submit nothing | 0 |
+
+The alternative sometimes beats the reference (D-11: 1,408 vs 1,432). That is fine and is good
+independent evidence that the bar is reachable.
+
+## 6. The grader (`tests/grade.py`)
+
+- `solve()` receives exactly five keys: `id`, `points`, `demands`, `capacity`, `max_routes`.
+  Public instances additionally carry `gate` and `reference` for `bench.py`; graded ones do not,
+  and the instruction must say so.
+- Read `truth.json` into memory, then `unlink` it. The parent recomputes every route length and
+  the maximum; never trust numbers reported by the submission.
+- Run the submission in a child that drops to uid 65534 (`setgroups([])`, `setgid`, `setuid`);
+  if the drop fails, fail closed.
+- `chmod 700` the reward directory before the child starts.
+- Send child stderr to a temporary **file**, never a pipe (a daemon can hold the pipe open).
+- Deterministic: integer distances, no clock, no randomness. One process for all hidden
+  instances, 600 s total.
+
+## 7. Instruction and README
+
+Write in the instruction: the problem, the five-key schema, legality (capacity per route, every
+customer exactly once, at most `max_routes` routes), the objective (rounded Euclidean length of the
+longest route; total distance not scored), a self-contained deliverable using only the standard
+library, the 28,800 s budget and no network, the gate formula, "all hidden instances at or below
+the bar", and that grading is deterministic.
+
+- Do **not** write how many instances exist ("the three public instances" once disagreed with the
+  two actually shipped) and do not name the reference algorithm.
+- README needs `## Difficulty` (real or synthetic data, and who does this in the real world),
+  `## Reference solution`, `## Verification`; every number comes from `gate.json`.
+- `task.toml`: `schema_version="1.4"`, `artifacts=[{source="/app/plan.py"}]`, `[agent] user="root"`,
+  `timeout_sec=28800.0`, `[metadata] expert_time_estimate_hours`, and both `[environment]` and
+  `[verifier.environment]` with `cpus=2, memory_mb=4096, storage_mb=4096, gpus=0,
+  network_mode="no-network"`.
+
+## 8. The four local gates
+
+```powershell
+python tools/tb200b/pipe_d.py check handoff/algo/stages/d/<task>
+```
+
+| Gate | Pass condition |
+|---|---|
+| controls | reference 1, alternative 1, naive 0, empty 0, through the real `grade.py` |
+| preflight | 0 errors (structure, TOML, every Dockerfile COPY source exists) |
+| operators lint | 0 GUARD |
+| visibility | no truth or labels on any agent-visible path |
+
+Or run the packaged entry point (same command, exit code 0 means ready):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File skills\cf-ideation-bench\verify.ps1 <task>
+sh skills/cf-ideation-bench/verify.sh <task>
+```
+
+## 9. Local review, then submit
+
+```powershell
+python tools/tb200b/local_review.py <pkg> --slot D-<NN> --timeout 45 --json <out>.json
+```
+
+It runs `format,oracle-nop,rubrics` on `36.103.236.101` and answers in minutes. Use it as the
+debug loop; the cloud rubrics queue is 2–5 hours.
+
+- `--slot` must differ from the package directory name.
+- The wrapper's poller returns `state=unknown`; read the real result with
+  `cf local results <run> --output json` over the same SSH channel.
+- If the review returns `state=done`, `error=1` and `NonZeroAgentExitCodeError`, the **reviewer's
+  own shell** rejected a command (for example `rm -rf`). That is a service failure, not a package
+  defect: rerun under a new slot.
+
+Submit only from the lane root:
+
+```powershell
+python tools/tb200b/pipe_d.py submit handoff/algo/stages/d/<task> --label algo-d-b<N> --slot D-<NN>
+```
+
+Use a label that has **never been used**. `send.py` reuses the RUN_ID stored in
+`<label>-review.txt` whenever that file exists, so a reused label books yesterday's run and never
+requests a review. After submitting, confirm the run belongs to today's folder:
+
+```powershell
+$py = "$env:TEMP\tb200b-cf-0713\Scripts\python.exe"
+& $py -B tools/tb200b/cf_lane_b.py results <run> --output json
+```
+
+`tasks[0].task_id` must read `<today's folder>/<task>`.
+
+## 10. Receipt and ledger
+
+```powershell
+python tools/tb200b/pipe_d.py receipts     # poll in-flight runs; passing ones become entries
+python tools/tb200b/pipe_d.py status       # gates / platform run / counted per package
+```
+
+Counting rule: `format`, `oracle-nop` and `ngrams` passed, `rubrics` has **P0=0 and P1≤2**
+(`scope` ignored), and there is a run id. P0 is the nine hard criteria (`scientifically_grounded`,
+`essential_difficulty`, `well_specified`, `solvable`, `verifiable`, `anti_cheat_robustness`,
+`deterministic_reproducible`, `task_security`, `solution_quality`); `difficult`, `novel` and
+`agentic` count as P1.
+
+`handoff/algo/ledger-d.json` holds one entry per counted task (slot, task, run, p0, p1, note).
+`in_flight[].platform_runs` is a list: when a slot is resubmitted, keep the old run with a note
+about which bytes it graded, so "fixed and resubmitted" stays auditable.
+
+## 11. Batch loop
+
+`tools/tb200b/pipe_d.py` is the whole loop; do not hand-roll it.
+
+```powershell
+$env:TB200_LEDGER='handoff/algo/ledger-d.json'
+python tools/tb200b/pipe_d.py pool --ids 341-360          # download, then measure start/ref/gate/gap
+python tools/tb200b/pipe_d.py plan --tier 3000            # pick 3 hidden + 3 public from unused ids
+python tools/tb200b/pipe_d.py build --name <task> --tier 3000 --customers "2,900-3,100" `
+    --public <sid,sid,sid> --hidden <sid,sid,sid> --check
+python tools/tb200b/pipe_d.py submit handoff/algo/stages/d/<task> --label algo-d-b<N> --slot D-<NN>
+python tools/tb200b/pipe_d.py receipts                    # poll runs in flight, record the passes
+python tools/tb200b/pipe_d.py status                      # four gates / platform run / counted or not
+```
+
+- `plan` reads every package's `provenance.json` and excludes ids already used; the three with
+  the widest margin become the hidden set.
+- `build` measures the alternative against all hidden instances and **refuses to emit a package
+  if any one of them clears the gate**. It also clears `__pycache__`, deletes `raw/*.vrp` the
+  instruction never mentions, and renders the README table from `gate.json`.
+- Only the lane root calls the submitter. One label per batch, one slot per task.
+- `in_flight[].platform_runs` is a **list**: when a slot is re-submitted, keep the old run and what
+  bytes it reviewed, otherwise the repair loses its own evidence.
+
+## 12. Receipt failures and what is actually fixable
+
+| Failed item | Look at first | Fixable? |
+|---|---|---|
+| `difficult` / `novel` / `agentic` | Which method the reviewer says clears the gate | No — shape level. Keep as a P1 remnant, do not resubmit |
+| `well_specified` | Instruction numbers vs truth, key counts, instance counts, `max_routes` provenance | Yes |
+| `essential_difficulty` | Whether the task is "one pass and done" | Usually travels with the three above |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, chmod 700, stderr to file, when truth is unlinked | Yes, in the grader |
+| `deterministic_reproducible` | Any clock, RNG or float accumulation | Yes — fix seeds, use integer distances |
+| `solvable` / oracle not 1 | Re-run the shipped bytes locally first | Yes, usually resources or contract |
+| `task_security` | Truth, labels or keys inside the image | Yes |
+| Only `format` / `oracle-nop` fail | Archive layout, task name, timeouts | Yes |
+
+Queueing 2-5 hours per review is normal. **If the only remaining failure is `difficult`, do not
+resubmit** — a second run will not change a shape verdict and costs a slot.
+
+## 13. Scale, budget and known ceilings
+
+- Building one task takes 5-50 minutes on a shared machine: 1,400-3,600 customers about 5-15
+  minutes, 5,000+ about 25-50. CPU contention can double or quintuple the wall clock.
+- The grading environment is 2 cpu / 4096 MB. The reference must finish six instances in a few
+  hundred seconds; at ~9,000 customers a Python distance matrix is already near the memory limit,
+  so **stay under 4,500 customers** unless there is no alternative.
+- `timeout_sec = 28800`; whatever the instruction promises must match the toml.
+  `expert_time_estimate_hours` is mandatory. `--k8s` only holds when cpus <= 2 and mem <= 4096.
+- **Known ceilings, do not retry:** a total-distance objective or a minimum dominating set is
+  cleared by the textbook solution, so `novel` and `difficult` both fail; tuning alpha cannot
+  save `difficult` (alpha lives in 0.3-0.5 and the gate must stay at or above your own reference);
+  writing a stronger reference per task works but turns an hour into a day, so at batch scale
+  treat `difficult` as an accepted P1 remnant.
+
+## 14. Pitfalls already paid for
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "change `solve()` to call `_balance` and it passes" | starter kept the balancing stage | cut at `def _length(`, neutral docstring |
+| README and gate numbers disagree with the files | alternative edited without recalibration | regenerate roles, measure the shipped bytes |
+| reward flipped from 0 to 1, ctrf replaced | child ran as root | uid 65534, chmod 700, stderr to a file |
+| `well_specified` fails | `bench.py` passes 7 keys, `grade.py` passes 5 | both pass the same five keys |
+| `well_specified` / `instruction_clarity` fail | instruction states an instance count | never state counts |
+| a method is judged infeasible and the run dies | fleet cap taken from the starter alone | `max_routes = max(start, ref, alt, naive route counts)` |
+| 7,000-customer build eats 3 GB and thrashes | full savings list and full insertion scan | neighbour-pair savings, `heapq.nsmallest`, hybrid scan |
+| `IndexError`, or a customer disappears | `pos`/`route_of` out of sync after a move | `sync()` the touched routes; no cross-route swaps |
+| gate equals start | degenerate instance | exclude `gap_pct = 0`, build refuses it |
+| receipt grades old bytes | the run was queued before the fix | record the bytes; resubmit and keep the old run |
+| local review says `state=unknown` | wrapper poller is broken | `cf local results <run> --output json` |
+| console raises `UnicodeEncodeError: gbk` | Chinese rubric text printed to a gbk console | set `PYTHONIOENCODING=utf-8`, or write to a file |
+| `ngrams` fails | upstream scaffolding copied verbatim | copy the interface contract, write the prose yourself; keep overlap under 0.10 |
+
+## 15. What this skill cannot promise
+
+1. **`difficult`.** A competent one-shot heuristic can capture 60% of the gap. Suppressing it
+   needs a much stronger reference, which turns a one-hour task into a one-day task. `difficult`
+   is counted as P1 here (P1≤2 still passes).
+2. **`novel` / `agentic`.** After a dozen tasks of the same family, a reviewer may call it the
+   same problem again. The only real fix is changing the objective or the benchmark.
+3. **Reviewer variance.** The same shape got P1=0 on D-08 and P1=1 on D-05.
+4. **Throughput.** Instance supply is the ceiling: see `references/instances.md` for the current
+   inventory. XL is nearly used up; X (n≤1,001) can carry a few more tasks.
+
+## 16. One-task checklist
+
+Run this top to bottom; each line has a command or a file to open.
+
+- [ ] Source passes the five tests in §1; the instances you plan to use are absent from every
+      package's `provenance.json`.
+- [ ] `plan` returns six instances; the hidden split carries the three largest margins.
+- [ ] `build --check` exits 0 (it refuses if the alternative misses any hidden gate).
+- [ ] `environment/app/plan.py` contains no `_balance`/`_drain` and has a neutral docstring.
+- [ ] `gate.json`, the README table and the instruction's ranges agree (all rendered, not typed).
+- [ ] `tests/grade.py`: five keys, truth unlinked, uid 65534, chmod 700, stderr to a file.
+- [ ] four gates green: `verify.ps1 <task>` exits 0.
+- [ ] local review shows no failing checks, or only `difficult` / `novel` / `agentic`.
+- [ ] submitted under a never-used label; `tasks[0].task_id` carries today's folder.
+- [ ] `receipts` run; the entry (or the repair note) is in `ledger-d.json`.
+
+## References
+
+- Pipeline and baked-in rules: `handoff/algo/PIPELINE-D.md`
+- Instance inventory and sid map: `references/instances.md`
+- Receipt evidence and boundaries: `references/evidence.md`
+- Sibling skills: `skills/cf-ideation-record/SKILL.md` (lane C), `skills/cf-ideation-issue/SKILL.md`
+  (lane E)
