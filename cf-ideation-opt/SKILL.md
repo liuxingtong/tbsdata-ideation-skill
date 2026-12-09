@@ -182,6 +182,11 @@ Keep the grader skeleton, Dockerfiles, `.dockerignore` and `bench.py` structure
 unchanged; only the domain logic changes. Fewer edits means the four gates stay
 reproducible.
 
+**One edit you must make:** the template's `authoring/provenance/build_instances.py` still writes the
+pre-2026-12-09 bar (`trivial + alpha * (reference - trivial)`). Change that line to
+`reference + alpha * (trivial - reference)`, or the package ships the loose direction while its skill
+claims the strict one. `gate.json` must then carry `formula_direction: "reference_anchored"`.
+
 ## Starter isolation
 
 Whatever ships in `environment/` is an answer key unless you check it. Three leaks that have already

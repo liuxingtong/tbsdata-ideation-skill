@@ -206,6 +206,12 @@ that the Dockerfile copies into the image.
 If you copy a package by hand instead, check all three yourself. A stale `task.toml` name is a
 `stale-slug` finding.
 
+**One edit you must make:** the skeleton's `authoring/provenance/build_instances.py` still writes the
+pre-2026-12-09 bar (`trivial + alpha * (reference - trivial)`). Change that line to
+`reference + alpha * (trivial - reference)` and put `formula_direction: "reference_anchored"` in
+`gate.json` - otherwise the package ships the loose direction while this skill claims the strict one,
+and `gate_audit.py` will say so.
+
 The layout is `instruction.md`, `README.md`, `task.toml`, `environment/`, `solution/`,
 `tests/`, `authoring/`.
 
