@@ -96,6 +96,22 @@ because "greedy versus search" is otherwise unfalsifiable.
   the source cannot carry `difficult`.
 
 A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
+
+**Second probe, twelve seeds, one command.** Shuffle the order list that feeds the plan defining
+`trivial` and score it with your own grader:
+`python handoff\algo\stages\c\_shared\restart_probe.py <package>`. It prints
+`rho = (t - R) / (t - r)`, the share of the reference's gap a shuffle recovers. A shuffle clears the
+bar iff `rho < alpha`, so `rho < 0.3` builds, `0.3-0.4` builds if alpha is raised above `rho`, and
+`rho >= 0.4` kills the instance **under that objective** - a stronger reference does not help (722
+orders: 1400 annealing moves took the reference 74822 to 72364, `rho` 0.92 to 0.86). The ceiling is
+`alpha < (t - alt) / (t - r)`; an empty window means the package cannot ship, and the limitation
+never goes into `provenance.json` - the reviewer reads it as a recipe.
+
+**Flat `rho` means the objective is wrong, not the solver.** Move the mechanism into the cost and
+keep the old objective as a hard cap: same 625-order workbook, makespan 74088 / 67094 / 70859
+against bar 71290 (shuffle clears, dead), tool moves 308 / 248 / 405 against bar 278 (shuffle 1.46x
+over, alive). Both rows use the same rows, decode and grader skeleton; only the scalar changes.
+
 ## Source audit
 
 A candidate is not a source until it passes the admission test, and it has not been audited until
@@ -260,9 +276,10 @@ route and the reference has to be measured against it.
 
 ## Gate and calibration
 
-`bar = trivial + 0.4 * (reference - trivial)`, per instance, never above the reference and never
-taken from a published result. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar`
-and the ratio `bar/reference`, which must stay ≤ 1.9.
+`bar = trivial + alpha * (reference - trivial)`, per instance, never above the reference and never
+taken from a published result; `alpha = 0.4` unless the probe above raises it, and never past
+`(t - alt) / (t - r)`. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar` and the
+ratio `bar/reference`, which must stay ≤ 1.9.
 
 **The anchor window, and why it kills sources.** These requirements are not independent — and
 note that the laziness gate is measured on the **naive role**, which need not be the same plan as

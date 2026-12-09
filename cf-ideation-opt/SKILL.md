@@ -61,6 +61,15 @@ on its own: record the cost of the strongest one-line heuristic in
 `strongest_heuristic > gate`. If it does not clear that bar, the reference is too
 weak and the family will be caught eventually.
 
+**Second rule (measured 2026-12-09): an independent implementation must also pass.**
+On the random-goal dense instances the reference solved every hidden case, while an
+independently written alternative failed two of ten in both rounds: the feasible space
+was thin enough that only the reference's priority order worked. Reviewers read that
+as "the author knows the answer", which is worse than a loose gate. So require a
+second, differently structured solver to solve **every** hidden instance and clear the
+gate. If it cannot, the instances are brittle and the family is disqualified - do not
+fix it by loosening the gate.
+
 ## Paper mining
 
 The source decides whether `novel` and `scientifically_grounded` can pass at all, so this is the
@@ -99,6 +108,17 @@ skipping it costs a review slot and a week.
 **Shape test, before building.** Write the "normally good" heuristic from the paper's model and
 measure it against the gate. If it clears the gate, the source is not hard enough - `What fails`
 has the measured case, and the `strongest_heuristic` field it asks you to record.
+
+**Rule 0 (the one that explains every failure so far): the reference must be the
+paper's algorithm, not a textbook baseline.** Prioritised planning, EDD, hill climbing
+and list scheduling are the *baselines* a paper compares against; reproducing them as
+the reference guarantees that the "hard part" collapses to one heuristic step (measured:
+a nearest-goal ordering ties the B-01 reference; coordinate descent clears the staffing
+gate; EDD beats everything on the deadline instances). Reproduce the paper's own method
+(CBS/PIBT, LNS, Lagrangian, SOTA metaheuristic) and calibrate the gate against it: the
+paper's contribution is exactly "strictly better than the greedy baseline", so a
+one-line heuristic cannot pass and the difficulty story becomes "match the state of the
+art", which is both true and defensible.
 
 ## Source audit
 
@@ -201,7 +221,6 @@ it. `visibility_check.py` catches the blunt cases; grep for the upstream patch t
 An alternative that beats the reference is fine; it is independent evidence.
 
 ## Gate and calibration
-
 Write the same formula in `instruction.md`, `README.md` and `gate.json`:
 
 ```

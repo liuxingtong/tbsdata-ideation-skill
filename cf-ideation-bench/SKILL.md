@@ -281,7 +281,8 @@ debug loop; the cloud rubrics queue is 2–5 hours.
   own shell** rejected a command (for example `rm -rf`). That is a service failure, not a package
   defect: rerun under a new slot.
 
-Submit only from the lane root:
+A green local review means the package is ready; the counted receipt still comes from a platform
+run, so submit from the lane root:
 
 ```powershell
 python tools/tb200b/pipe_d.py submit handoff/algo/stages/d/<task> --label algo-d-b<N> --slot D-<NN>
@@ -306,7 +307,9 @@ python tools/tb200b/pipe_d.py status       # gates / platform run / counted per 
 ```
 
 Counting rule: `format`, `oracle-nop` and `ngrams` passed, `rubrics` has **P0=0 and P1≤2**
-(`scope` ignored), and there is a run id. P0 is the nine hard criteria (`scientifically_grounded`,
+(`scope` ignored), and there is a run id. A local review counts only when it ran all four checks
+and the entry records them; otherwise it is a gate, and the receipt comes from the folder run.
+P0 is the nine hard criteria (`scientifically_grounded`,
 `essential_difficulty`, `well_specified`, `solvable`, `verifiable`, `anti_cheat_robustness`,
 `deterministic_reproducible`, `task_security`, `solution_quality`); `difficult`, `novel` and
 `agentic` count as P1.
@@ -400,6 +403,9 @@ resubmit** — a second run will not change a shape verdict and costs a slot.
 | local review says `state=unknown` | wrapper poller is broken | `cf local results <run> --output json` |
 | console raises `UnicodeEncodeError: gbk` | Chinese rubric text printed to a gbk console | set `PYTHONIOENCODING=utf-8`, or write to a file |
 | `ngrams` fails | upstream scaffolding copied verbatim | copy the interface contract, write the prose yourself; keep overlap under 0.10 |
+| reviewer rejects "two orders of magnitude" / calls the comparator not independent | README overclaims and hides the alternative's numbers | render the alternative's measured value per held-out instance into the table; say "same construction, different acceptance rule", never "independent" |
+| reviewer finds the shipped starter needs 7.75 GB on the largest public instance | the starter built all-pairs Clarke-Wright savings | above 4,000 customers the starter must use the neighbour-pair variant, exactly like the reference; keep public instances below ~6,000 |
+| reviewer contradicts "every instance is 94-100% loaded" | the claim was hand-written | compute fleet utilisation from the raw demands and render the real range; also state whether the data are real or synthetic |
 
 ## Checklist
 
