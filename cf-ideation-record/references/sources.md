@@ -14,10 +14,16 @@ Entry rules — a source must satisfy all of them before anything is built:
 
 | source | data | the decision | result |
 |---|---|---|---|
-| Nexperia lithography snapshots (IEEE TSM 36(4) 2023, DOI 10.1109/TSM.2023.3304517) | two workbooks (3.5 MB / 6.1 MB), 292 and 392 orders | order the jobs on 12 machines (9 usable), with reticles and pods moved between machines | **39/39** on the nine-machine variant |
+| Nexperia lithography instances (IEEE TSM 36(4) 2023, DOI 10.1109/TSM.2023.3304517; mirror `github.com/paatrickd/Lithography_scheduling_problem_instances`) | **all ten** workbooks, 292 to 823 orders, 3.5–15 MB each (69.9 MB total); staged at `handoff/algo/stages/c/_shared/raw-nexperia/` | order the jobs on 12 machines, with reticles and pods moved between machines at 300 s each | **39/39** on the nine-machine variant (292 + 392 orders); four more packages built from the other eight workbooks |
 | Amazon Last Mile (2018 routes) | 4 routes cut out of a 843 MB distance matrix, 0.3 MB each | stop order for one van, 600 s per late second | 28/39: `novel`, `difficult`, `agentic` failed → family closed |
 | Toolathlon traces (CC-BY-4.0, gated on HF) | 108 recorded runs, 1.4 MB jsonl | re-plan one recorded agent run into dependency waves | 30/39: `difficult` failed again ("a small precedence heuristic") → family closed |
-| Steel coil storage with a gantry crane (Zenodo 8110281, CC-BY-4.0) | 2,489,798 B; four small scenarios, 22 places each, plus `timesEmpty` / `timesLoaded` matrices | order crane moves and choose storage places in a two-layer stack, minimise energy in kWh | local gates green, submitted |
+| Steel coil storage with a gantry crane (Zenodo 8110281, CC-BY-4.0) | 2,489,798 B; four small scenarios, 22 places each, plus `timesEmpty` / `timesLoaded` matrices | order crane moves and choose storage places in a two-layer stack, minimise energy in kWh | dropped: the objective is 90 % fixed cost per move, so a greedy matches the reference |
+
+The Nexperia mirror carries **no licence file and no DOI** (`GET /repos/.../license` returns
+404). It is published by the first author as anonymous real fab data; ship it with attribution
+and say "no formal licence grant" in `provenance.json` rather than claiming CC. Instance 1 is
+internally different from the other nine (`timeLimit=30`, `alpha=1` versus `120` and `0.5`), so
+do not mix it with them in one package's anchor table without saying so.
 
 ## 2. Verified, worth building, not built yet
 

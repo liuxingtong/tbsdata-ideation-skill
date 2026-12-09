@@ -172,6 +172,7 @@ Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, 
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
+- [ ] Sealed right after the receipt: `python tools/tb200b/archive_lane.py seal <pkg> --run <run-id> --p0 <n> --p1 <n>`, then `check` reports no drift. A repair needs a new run id and a new seal; `build` only bundles ready/reviewed packages.
 Name the three test signals when you write the grader: **F2P** (the failing sequence now passes), **M2P** (the new contract cases pass) and **P2P** (the regressions still pass). The original buggy file is this lane's no-op and must score 0.
 
 

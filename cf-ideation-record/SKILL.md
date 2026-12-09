@@ -47,8 +47,12 @@ Use a label (`algo-c-b<N>`) that has never been used before. The remote folder i
 
 Measured on this lane: VRPTW on real Amazon routes failed `novel`/`difficult`/`agentic`; a
 trace-replay task failed them as "a small precedence heuristic"; fab scheduling with reticle
-and pod transport passed all 39, and crane scheduling in a real steel coil yard passes the
-same local gates. **The review judges the problem class, not whether the data is real.**
+and pod transport passed all 39. The same fab problem with its decode **hidden** behind a
+compiled dispatcher failed five: the reviewer called it "generic black-box combinatorial
+optimisation: read JSON, implement a decoder, run a local search … a competent generalist
+needs no photolithography knowledge". Hiding the rules does not buy `agentic`; it strips the
+domain content that earns `scientifically_grounded`. **The review judges the problem class, not
+whether the data is real.**
 
 ## 2. Sources
 
@@ -78,11 +82,15 @@ undecodable from its headers: the column named `Q` was a label and the column na
 4. **Reconcile totals and keys across tables.** Sum production, sum demand, initial stock and
    final stock must close; every foreign key must resolve to a row. One inconsistent total is
    enough to reject a decode, and a header alone will not tell you.
-5. **Test whether the hard constraint actually binds.** Take the trivial plan and print the
-   slack of every hard constraint (free capacity, free places, free machines). If the binding
-   constraint has enormous slack everywhere — 113 free lanes out of 700 at every one of 131
-   periods — then every objective the data can express is attained by a one-line greedy, and
-   the source cannot carry `difficult`. Stop here; this is the cheapest kill there is.
+5. **Test whether the constraints actually bind — twice.** First in form: take the trivial plan
+   and print the slack of every hard constraint (free capacity, free places, free machines). If
+   the binding constraint has enormous slack everywhere — 113 free lanes out of 700 at every one
+   of 131 periods — then every objective the data can express is attained by a one-line greedy,
+   and the source cannot carry `difficult`. Second in the recorded operating point: if the real
+   plant runs at 0.55 utilisation with days of due-date slack, the obvious dispatch rule is
+   optimal on most instances (measured on a real Bosch injection-moulding workshop: earliest-due
+   dispatch was optimal on 9 of 11 instances and local search bought at most 9 %). A *slack*
+   source fails the same way a synthetic one does. Stop here; this is the cheapest kill there is.
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
@@ -144,6 +152,11 @@ Then read the numbers you just produced, because they answer a question the gate
   reference is weak — use that solver as the reference and the bar tightens with it. If it gains
   under 2 %, the instances are flat and **the package cannot pass**; drop it before spending a
   slot instead of rewording the documents.
+* **Is the objective mostly fixed overhead?** Split the reference objective into a part that
+  every plan pays whatever it does ("a crane move costs 1.2764 kWh") and a part the plan can
+  choose. If the fixed part is 90 % of the number, count the minimum number of jobs: if the
+  reference already sits at that minimum on most instances, the decision space is forced and no
+  solver will separate. Drop the source.
 
 Only when all five print numbers, and that check is settled, do you write the instruction and
 the README.
@@ -154,7 +167,7 @@ the README.
 taken from a published result. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar`
 and the ratio `bar/reference`, which must stay ≤ 1.9.
 
-## 8. The five gates
+## 8. The four local gates
 
 ```
 package                  static  gate/ref  naive   ctrl   disc   note
@@ -209,6 +222,7 @@ them fails, change the problem class; do not reword the instruction.
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
+- [ ] Sealed right after the receipt: `python tools/tb200b/archive_lane.py seal <pkg> --run <run-id> --p0 <n> --p1 <n>`, then `check` reports no drift. A repair needs a new run id and a new seal; `build` only bundles ready/reviewed packages.
 
 Four of the last four reviews on this lane failed on "the document contradicts the data", and
 each time three to six criteria fell together (`well_specified` P0, `typos`,
@@ -259,6 +273,9 @@ Four things have failed on this lane:
 
 | Trap | Cost |
 |---|---|
+| an objective that is mostly fixed overhead (a fixed cost per crane move made up 90.6–92.3 % of a 22.38 kWh plan) | the space is nearly forced: the reference was already at the move-count floor on 3 of 4 instances and a 150 s search gained 0.00 / 5.05 / 0.00 / 0.59 %, so `difficult` cannot pass |
+| hiding the rules to buy `agentic` (a compiled dispatcher with no source) | the reviewer reads it as "generic black-box combinatorial optimisation" and fails `scientifically_grounded` and `difficult`; the same problem with the rules documented scored 39/39 |
+| the delivered file imports something the verifier does not ship | a solver that calls it works in development and fails at grading: `well_specified`, and the oracle may not even run |
 | a source whose hard constraint never binds (113 free lanes of 700 at every period) | every objective it can express is attained by a one-line greedy, so `difficult` cannot pass; the audit in §3 kills it in an hour |
 | a header that lies (the column named `Q` was a label, `item_WEEK` held the quantity) | a decoder written to the header compiles and is silently wrong; reconcile totals instead |
 | a Dockerfile `COPY` of a file that does not exist | two image builds of 1.5–2.2 h each, run wasted (gate 1 now checks it) |
