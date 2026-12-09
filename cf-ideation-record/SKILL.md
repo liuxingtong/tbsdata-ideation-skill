@@ -10,8 +10,8 @@ description: Build a CosmosForge/TB200 optimisation task whose instances are rea
 | Stage | Section |
 |---|---|
 | The ten steps, in order | 0 |
-| Intake: the three questions | 1 |
-| Source: where the records come from | 2 |
+| Source: does this record deserve a task | 1 |
+| The record catalogue | 2 |
 | Source audit: verify, do not trust | 3 |
 | Shape note (the `novel` defence) | 4 |
 | Package shape | 5 |
@@ -53,7 +53,7 @@ decision.
 Use a label (`algo-c-b<N>`) that has never been used before. The remote folder is
 `<label>-<date>`, and the label is the only thing that keeps two runs apart.
 
-## 1. Intake: the three questions
+## 1. Source: does this record deserve a task
 
 1. **What does the agent decide?** One sentence ("which job runs on which machine, in what
    order"). If you cannot say it in one sentence, the task is not formed yet.
@@ -72,13 +72,16 @@ needs no photolithography knowledge". Hiding the rules does not buy `agentic`; i
 domain content that earns `scientifically_grounded`. **The review judges the problem class, not
 whether the data is real.**
 
-## 2. Source: where the records come from
+## 2. The record catalogue
 
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.
 
 A source that honestly supports **three** instance families is enough. Do not manufacture a
-fourth by twiddling constants; that is padding, and the reviewer says so.
+fourth by twiddling constants. The test for distinctness: *a variant counts only if the feasible
+set changes for a reason a plant would recognise* — a different month, a different fleet, a
+different site. If only a scalar moved (a lead time, a penalty, a scenario draw), it is the same
+variant, and the reviewer will say so.
 
 ## 3. Source audit: verify, do not trust
 
@@ -88,7 +91,9 @@ undecodable from its headers: the column named `Q` was a label and the column na
 
 1. **Download it and record bytes and checksum.** Compare against the record. Take the licence
    from the record's metadata API, not from the abstract, and carry the string into
-   `authoring/provenance/provenance.json`.
+   `authoring/provenance/provenance.json`. When the source is killed, record the audit anyway —
+   bytes, checksum, licence, the number that killed it — in `references/sources.md`, and keep
+   any audit script under `_dropped-<name>/`, so the next hunt does not repeat it.
 2. **Open it with the right parser.** Archives, `.xlsx`, `.sqlite`, `.accdb`, space-separated
    CSVs all arrive on this lane. For Access the ODBC driver bitness must match the Python
    bitness; when it does not, the error reads "data source name not found", not "wrong
@@ -99,16 +104,28 @@ undecodable from its headers: the column named `Q` was a label and the column na
    question cannot be answered without it.
 4. **Reconcile totals and keys across tables.** Sum production, sum demand, initial stock and
    final stock must close; every foreign key must resolve to a row. One inconsistent total is
-   enough to reject a decode, and a header alone will not tell you.
-5. **Test whether the constraints actually bind — twice.** First in form: take the trivial plan
-   and print the slack of every hard constraint (free capacity, free places, free machines). If
-   the binding constraint has enormous slack everywhere — 113 free lanes out of 700 at every one
-   of 131 periods — then every objective the data can express is attained by a one-line greedy,
-   and the source cannot carry `difficult`. Second in the recorded operating point: if the real
-   plant runs at 0.55 utilisation with days of due-date slack, the obvious dispatch rule is
-   optimal on most instances (measured on a real Bosch injection-moulding workshop: earliest-due
-   dispatch was optimal on 9 of 11 instances and local search bought at most 9 %). A *slack*
-   source fails the same way a synthetic one does. Stop here; this is the cheapest kill there is.
+   enough to reject a decode, and a header alone will not tell you. If the record ships numbers
+   rounded to two decimals, compare with a tolerance of half the last stored digit, not exactly.
+5. **Run the kill test: is there room above a greedy?** This is the step that decides whether
+   the source is worth a build, and it has a definition, because "greedy versus search" is
+   otherwise unfalsifiable.
+
+   * *The greedy* is the strongest plan you can write in one sitting **with no search**: one
+     pass, at most one improvement step (a marginal-cost rule, or a single repair). Write down
+     where you drew that line.
+   * *The search* is seeded simulated annealing or iterated local search over the same plan
+     space, at least 10,000 moves, and its result must be stable across **three seeds**. A weak
+     search will "pass" the test on a flat source and send you into a build that cannot work.
+   * *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the
+     source is flat — stop, do not write a decoder. Report all three numbers (greedy as stated,
+     greedy with one improvement, search) so the verdict is auditable.
+   * *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of
+     it on some instance. Slack is not a feeling: print the slack of every hard constraint under
+     the trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of
+     700 at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal
+     and the source cannot carry `difficult`.
+
+   A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
 6. **Look for silent corruption.** Numbers stored as the string `"NaN"`, columns that should
    co-refer but do not, sentinel values that look like data.
 
@@ -184,6 +201,19 @@ the README.
 `bar = trivial + 0.4 * (reference - trivial)`, per instance, never above the reference and never
 taken from a published result. `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar`
 and the ratio `bar/reference`, which must stay ≤ 1.9.
+
+**The anchor window, and why it kills sources.** Three requirements are not independent:
+
+* the naive gate wants `trivial / reference ≥ 1.25` (the laziest legal plan must be 25 % worse);
+* the tightness gate wants `bar / reference ≤ 1.9`, and `bar/r = 0.4 + 0.6·(t/r)`, so `t/r ≤ 2.5`;
+* the discrimination gate wants the defective plan over the bar by 1.05×, so
+  `t/r < ((d/r) / 1.05 − 0.4) / 0.6`, where `d/r` is how well your mechanism-blind solver scores.
+
+With a defective at 1.29× the reference the window is `t/r ∈ [1.25, 1.38]`: the shipped anchor has
+to land within 10 % of one number, and a plan tuned into that window is the "trivial anchor taken
+from a deliberately bad plan" trap. So **before building, compute `t/r` for the obvious lazy plan
+on your instances.** If it sits outside roughly 1.25–2.5, or if your mechanism-blind solver scores
+more than about 1.3× the reference, the source cannot be packaged honestly — stop.
 
 ## 8. The four local gates
 

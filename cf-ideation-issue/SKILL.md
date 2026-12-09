@@ -10,7 +10,7 @@ description: Use when turning a real defect into a TB200/CosmosForge task packag
 | Stage | Section |
 |---|---|
 | Three rules that decide the design | 0 |
-| Pick the defect | 1 |
+| Source: picking the defect | 1 |
 | Submission shape | 2 |
 | Package scaffold | 3 |
 | Grader | 4 |
@@ -18,6 +18,7 @@ description: Use when turning a real defect into a TB200/CosmosForge task packag
 | Docs | 6 |
 | Local gates | 7 |
 | Submit, receipt, ledger | 8 |
+| Lane specifics: where the defect comes from, trigger calibration, mix rule, anti-hack | Lane specifics |
 | Pitfalls, checklist | Pitfalls, Checklist |
 
 
@@ -35,7 +36,7 @@ Everything else in this guide follows from these. If a design breaks one of them
 | The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
 | `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
 
-## 1. Pick the defect
+## 1. Source: picking the defect
 
 Accept a candidate only if all five hold:
 
@@ -172,7 +173,47 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
+## Lane specifics: four ways to get the defect (adapted from MSynth)
+
+MSynth builds RL tasks from real software failures. We are not training a model, but its four
+sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.
+
+| Pipeline | What MSynth does | What we do with it |
+|---|---|---|
+| **Standard** | mine merged PRs, keep only those whose tests change deterministically (F2P / M2P / P2P), synthesise a solution-agnostic spec | **already core**: hard condition 4 (a merged fix exists) is this pipeline. Add the discipline it implies: the test the PR added *is* our hidden F2P sequence - port it, do not invent one |
+| **Weak category** | find the capability gap, synthesise tasks toward it | **new**: pick the next defect by the rubric that failed last. `agentic` failed? choose a defect that needs multi-step exploration, not a one-file swap. `well_specified` failed? choose one with a crisper contract, not a fuzzier symptom |
+| **Failure-pattern mining** | abstract the failure to `(Context, Trigger, Expected behaviour)` and re-create it in a matching repo | **new, and the most valuable**: record that triple in `provenance.json` and build the service around it. The trigger must be a *named* event, not "sometimes under load" |
+| **Workspace replay** | replay an authorised workspace snapshot as the starting image | **mostly closed to us** (no user workspaces), but the honest version is available: ship a **public repo at the commit before the fix**, when it is small enough |
+
+### Trigger calibration applies hardest here
+
+Stolen from MSynth verbatim: if repeated runs of the *agent-visible* code cannot reproduce the
+failure, the task is discarded. Never crank the harness until it fails. Our bar is 20 out of 20;
+a defect that reproduces 3 times in 20 is a defect we cannot grade, however interesting.
+
+### The pipeline mix rule
+
+MSynth trains on `standard + targeted`, never targeted alone, or the model loses the general
+distribution. Same trap here: a lane that is 100% asyncio lock-order bugs measures one skill and
+nothing else. **No single failure class above a third of the lane's quota** - the cheapest way to
+police this is the `claim` line on the shared board.
+
+### Anti-hack packaging, the E version
+
+MSynth strips git history so the fix cannot be recovered. We ship no history at all, so the leaks
+are different and easier to miss:
+
+- the fix, the patch, or the upstream comment that explains the bug, anywhere under `environment/`;
+- the issue title or number in a file name, a docstring or a log line;
+- the failing test, or its name, reachable from the agent image;
+- a `README`/`bench.py` that demonstrates the *correct* behaviour on the trigger input.
+
+`visibility_check.py` catches the blunt ones. Grep `environment/` for the upstream patch text
+before you submit - it is cheaper than a review slot.
+
 ## Pitfalls
+
+
 
 | Symptom | Cause | Fix |
 |---|---|---|

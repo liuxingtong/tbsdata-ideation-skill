@@ -117,6 +117,10 @@ the gap). Use `min-gap 5` and `min-margin 3` when the pool allows; below `2 / 1`
 `pool` ran; `build` re-measures the shipped bytes. After any engine change, re-pool before you
 trust a margin.
 
+**At most three tasks per instance set.** Different objectives count as different tasks, but a
+fourth task on the same benchmark family reads as padding and invites a `novel` finding. When the
+family runs out, change the objective or the benchmark — do not re-cut the same instances.
+
 ## 2. The gate
 
 ```
