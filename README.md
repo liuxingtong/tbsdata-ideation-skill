@@ -99,3 +99,15 @@ the tool saying so.
 Four separate skills remain the working form. One merged skill would have to re-create the ownership
 question this skeleton exists to settle (which section is shared, which is a lane's), and it would
 put four lanes' evidence in one file that every lane edits.
+
+## This directory also has its own repository
+
+`skills/` is mirrored to `../tb200b-lane-skills` by `python tools/tb200b/mirror_skills.py`: it cuts
+this directory out of the main history (`git subtree split --prefix=skills`) and fast-forwards the
+mirror to that commit. The mirror therefore carries **every commit that touched these files**, not
+just release snapshots, and the two cannot disagree about content - only about how many commits ago
+the last cut happened (`mirror_skills.py --check` says which).
+
+The main repo stays the source. Do not edit the mirror: the next `--check`/sync will overwrite it.
+The mirror only ever sees committed states, because `subtree split` rewrites commits - commit here
+first, then mirror.
