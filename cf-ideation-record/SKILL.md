@@ -74,7 +74,7 @@ needs no photolithography knowledge". Hiding the rules does not buy `agentic`; i
 domain content that earns `scientifically_grounded`. **The review judges the problem class, not
 whether the data is real.**
 
-## Record catalogue
+## Record mining
 
 `references/sources.md` holds the ledger: what we used, what is verified and not built yet,
 and what is dead. Read it before searching, so you do not re-test a rejected source.

@@ -63,7 +63,7 @@ Where the task comes from. Check every candidate **by downloading and measuring*
 abstract or a README. This lane's method is **Suite hunting**, next; the shared reliability checks
 are in **Source audit**.
 
-## Suite hunting
+## Suite mining
 
 A source is usable only if all five hold. Check them **by downloading and measuring**, never from
 an abstract or a README.
