@@ -133,17 +133,22 @@ undecodable from its headers: the column named `Q` was a label and the column na
 
 ## Shape note
 
-`authoring/NOTES.md` answers the three questions above, then records:
+Write it **inside `authoring/provenance/provenance.json`**, not as a loose `NOTES.md`: a file at
+the `authoring/` root is flagged by preflight as `authoring-loose`, and one reviewer treated it as
+`no_extraneous_files`. Use these fields:
 
-* where each decode rule comes from: the page and section of the publication, **or**, when the
-  source is a bare dataset with no paper, the consistency check that forces the reading and its
-  result ("taking column 6 as the quantity closes the stock balance in 11,004 of 11,004 cells;
-  column 5 leaves 2,689 negative");
-* every convention you had to invent because the source leaves it open, with the sentence
-  "this is ours, not the authors'";
-* which scenarios you measured and dropped, and the number that killed them;
-* if the record ships no objective, which objective you chose, what it measures, and why it is
-  not flat.
+* `shape` — the task in one sentence;
+* `source` — name, version, DOI or URL, the mirror if there is one, licence (or "no formal licence
+  grant"), the instances used and their byte sizes;
+* `what_we_changed` — what is ours: objective, delivery format, decode, anchors, budget;
+* `why_not_textbook` — the coupling that makes the problem a research problem;
+* `conventions` — every rule the source leaves open, especially "tools free on any machine at
+  time 0", tie-breaks and rounding, plus where a decode rule comes from: the page and section of
+  the publication, **or**, when the source is a bare dataset with no paper, the consistency check
+  that forces the reading and its result ("taking column 6 as the quantity closes the stock balance
+  in 11,004 of 11,004 cells; column 5 leaves 2,689 negative");
+* `measured` — the counts and ranges your documents quote, per instance;
+* `truth` and `determinism` — how truth is regenerated and why the reward repeats.
 
 If a rule cannot be sourced, computed or declared, the decode is a guess and the anchors are
 meaningless.

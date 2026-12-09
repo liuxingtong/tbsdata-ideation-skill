@@ -134,6 +134,21 @@ and write the answers into `provenance.json` under `source_audit`:
 Then write the one paragraph that answers "why is this not the textbook problem" - that paragraph is
 the `novel` defence, and it belongs in `provenance.json`, not in the instruction.
 
+## Paper mining
+
+A source is a **paper that defines a structured problem in order to measure algorithms**, not a paper
+that happens to use a standard one. Three places that pay:
+
+- the benchmark / protocol section of applied OR and ML venues - the paper states the instance
+  distribution, the baseline and the metric;
+- competition statements whose score is an objective (MCM/ICM themes and the papers behind them,
+  Hash Code archives) - keep the instance family, change the regime;
+- new instance libraries whose paper documents the generator and the best-known values.
+
+The test is one line each: **which paper, which instance distribution, which baseline.** If any of the
+three is missing, it is not a source yet. If the paper only *uses* a textbook problem, it is lane D's
+material at best.
+
 ## Package
 
 Clone `handoff/algo/stages/b/accepted/mapf-dense-formation/` and change only the
@@ -249,6 +264,16 @@ BOM-free; confirm `bench.py` passes with the reference and fails with the shippe
 skeleton. `tools/tb200b/local_review.py <pkg>` is useful for format, oracle-nop
 and contract checks, but its genre bar is stricter than the platform's: a local
 genre failure is not automatically a platform failure, and vice versa.
+
+## Local review
+
+A platform review costs a slot and two to five hours of queue. `tools/tb200b/local_review.py` runs the
+same four checks against the platform's own builder over SSH and returns the verdict in minutes - the
+same 39 criteria, the same wording. Run it before every submit; it is the cheapest verdict available.
+
+It can fail for infrastructure reasons ("Domestic build failed and overseas fallback is disabled").
+That is a tooling failure, not a task failure: fall back to the platform, and record that you did.
+A task that fails locally will fail remotely too, so never spend a slot to confirm a local fail.
 
 ## Submit, receipt, ledger
 

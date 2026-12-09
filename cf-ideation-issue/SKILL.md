@@ -195,6 +195,16 @@ This runs `e_gate.py`: hygiene, preflight, controls, lint, visibility, replay of
 | Second run raises `FileNotFoundError` | `truth.json` was deleted; use `chmod 000` |
 | `reference` fails only sometimes | The tolerance is below the measurement noise; widen it or fix the model |
 
+## Local review
+
+A platform review costs a slot and two to five hours of queue. `tools/tb200b/local_review.py` runs the
+same four checks against the platform's own builder over SSH and returns the verdict in minutes - the
+same 39 criteria, the same wording. Run it before every submit; it is the cheapest verdict available.
+
+It can fail for infrastructure reasons ("Domestic build failed and overseas fallback is disabled").
+That is a tooling failure, not a task failure: fall back to the platform, and record that you did.
+A task that fails locally will fail remotely too, so never spend a slot to confirm a local fail.
+
 ## Submit, receipt, ledger
 
 Only after exit code 0:
