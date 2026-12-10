@@ -2,6 +2,27 @@
 
 B sources papers, C real records, D open benchmarks, and E upstream optimisation issues. All lanes create scientific optimisation tasks. Group related variants by their underlying scientific source.
 
+## Capability-led sourcing
+
+Use one capability map across all lanes: K known-model optimisation; Q experiment selection with limited noisy observations; L joint identification and control; R coupled resource decisions; P independently checkable correctness or optimality certificates. These are search labels, not evidence of coverage. Relate a proposed capability to the relevant TBScience family without copying benchmark tasks, solutions or instances.
+
+Before deep reading, check the source registry and rejection cache, choose an uncovered capability, and inspect at most three candidates per batch using abstracts, metadata, README and licence. Write one eight-line condition card per source:
+
+1. Identity: original URL, version, licence, underlying scientific source ID and lane.
+2. Capability: gap, closest existing task, and the additional reasoning step required.
+3. Known: supplied model, inputs and scientific structure.
+4. Unknown: quantities or mechanisms the solver must infer.
+5. Access: available observations, actions and feedback.
+6. Native limits: source-backed uncertainty, coupling and resource limits, with evidence location.
+7. Acceptance: deliverable, independent truth/evaluator and public scientific criterion.
+8. Contrast: method ignoring the new structure, expected loss, cheapest decisive experiment and stopping condition.
+
+Mark unavailable fields unknown. Advance only when the source supports the claimed conditions and a plausible independent evaluation. Read methods or retrieve a small data sample next; acquire full inputs only after the decisive pilot needs them. Record changed evidence, URLs, hashes, rejection reason, revisit trigger and bytes/pages read; reopen a rejected source when new evidence addresses its blocker. Reading volume is a cost proxy; claim token savings only with measured token usage.
+
+For each claimed added capability, score a control that ignores the relevant structure under the same information and budget. Record proposed, pilot-tested and contrast-supported coverage separately. Parameter changes create instances; changed information, exploitable structure or native limits may change methods and require experimental confirmation. Noise or query limits added without scientific support do not establish coverage. Keep existing scientifically useful K tasks while prioritising demonstrated gaps.
+
+Maintain separate counts for unique scientific sources, supported capabilities and instances. Platform checks, model solving difficulty and training gains are separate outcomes. Borrow analysis methods from secondary literature; construct tasks from independent scientific sources.
+
 ## Source and scientific contract
 
 Record the original source, version, licence, input hashes and scientific problem. Distinguish measurements, author-generated inputs and modelling assumptions. Use and distribute material according to its licence.

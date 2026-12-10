@@ -9,7 +9,7 @@ Four source routes, one scientific task standard. Similar task types are welcome
 | D | Open scientific benchmarks | [Benchmark workflow](cf-ideation-bench/SKILL.md) |
 | E | Documented scientific optimisation failures and accepted improvements | [Issue workflow](cf-ideation-issue/SKILL.md) |
 
-Each workflow follows four steps: find a source, evaluate a candidate, build the task, deliver and continue.
+Each workflow keeps four entry points: find a source, evaluate a candidate, build the task, deliver and continue. Sourcing starts from a shared capability gap and an eight-line condition card; metadata screening precedes deep reading. Source counts, capability evidence and instance counts are separate.
 
 ## Shared rules
 
