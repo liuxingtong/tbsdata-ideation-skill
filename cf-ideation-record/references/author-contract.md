@@ -6,7 +6,7 @@ B sources papers, C real records, D open benchmarks, and E upstream optimisation
 
 Use one capability map across all lanes: K known-model optimisation; Q experiment selection with limited noisy observations; L joint identification and control; R coupled resource decisions; P independently checkable correctness or optimality certificates. These are search labels, not evidence of coverage. Relate a proposed capability to the relevant TBScience family without copying benchmark tasks, solutions or instances.
 
-Before deep reading, query the shared source lookup and underlying-source aliases, then check the registry and rejection cache. The production ledger alone omits held sources recorded in condition cards; a cache miss is not proof of novelty. Choose an uncovered capability and inspect at most three candidates per batch using abstracts, metadata, README and licence. Write one eight-line condition card per source:
+Before deep reading, query the shared source lookup and underlying-source aliases, then check the registry and rejection cache. The production ledger alone omits held sources recorded in condition cards; a cache miss is not proof of novelty. Choose an uncovered capability and inspect at most three candidates per batch using abstracts, metadata, README and licence; deepen at most one candidate in that batch. Store raw responses in evidence files and show only fields needed for the current decision, rather than full repository trees, HTML or logs. Write one eight-line condition card per source:
 
 1. Identity: original URL, version, licence, underlying scientific source ID and lane.
 2. Capability: gap, closest existing task, and the additional reasoning step required.
