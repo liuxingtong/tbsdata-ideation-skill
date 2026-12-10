@@ -15,7 +15,7 @@ Record the scientific seed: original paper, dataset, benchmark family or upstrea
 
 **Source.** A real upstream issue exposing an optimisation bottleneck or a method failure. New production follows E-O. Existing E-n repair instructions below support maintenance of legacy packages.
 
-Start with **Defect mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
+New tasks use the E-O method path; E-n repair examples below are legacy maintenance only. Start with **Defect mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
 
 ## What fails
 
@@ -24,19 +24,19 @@ Everything else in this guide follows from these. If a design breaks one of them
 | Rule | Why | In practice |
 |---|---|---|
 | The parent process owns every observation and the reward | A submission that writes its own observations can fake a perfect score | The child returns one value per call; the scenario, the checks and the reward stay in the parent |
-| The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
+| Reusable-method claims need unseen evaluation instances | Memorising public answers does not show transfer | Freeze independent instances before measurement. Static solution/certificate tasks may expose the full instance and grade feasibility and quality directly |
 | `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
 | Every requirement is decidable from what the grader observes | A requirement the evidence cannot settle is not a requirement: it can be satisfied vacuously, and a reviewer will show how | For each clause of the contract, name the observation a violation would change. If no observation can exist, the clause does not belong in the contract |
 
 ## Defect mining
 
-Where this lane's material comes from: a real defect with a merged fix, or a defect injected into a
-measurement pipeline that reproduces 20 times out of 20.
+For new E-O production, source a documented optimisation failure and its accepted upstream improvement. Record the scientific model, failed baseline, evaluation budget and improved method. A bug-report title alone does not ground an unrelated optimisation exercise.
+
+The E-n defect-repair workflow below is for maintaining existing packages.
 
 **Accept a candidate only if all five hold:**
 
-1. **A real defect with a merged fix.** `merged: true` only. `closed` does not mean fixed:
-   stale-closed issues and pull requests that were closed without merging are not usable.
+1. **An accepted upstream change.** Verify a merged PR, or a direct commit reachable from the project release/main branch. Record the exact commit and what it fixes. A closed issue or unmerged PR alone proves nothing.
 2. **The fix addresses the cause.** A fix that only adds a timeout, retry or sleep has nothing to
    grade.
 3. **It fits one container:** 2 CPU, 4096 MB, no network, no GPU, no privileges.
@@ -54,8 +54,7 @@ measurement pipeline that reproduces 20 times out of 20.
   of hidden instances scored against an anchor gate.
 
 The five conditions above hold for both, with two substitutions for E-O: condition 2 becomes "the
-merged change is a better method, not a timeout or a retry", and condition 4 becomes "the baseline
-method misses the gate on the instance family, 20 seeds out of 20".
+merged change is a better method, not a timeout or a retry", and condition 4 becomes "on a prespecified instance family, report the baseline and successful methods at equal budgets; do not select seeds by outcome".
 
 **How to find candidates** (full ledger in `references/sources.md`):
 
@@ -128,9 +127,7 @@ you have opened the bytes and reconciled them. Both happen before any package wo
   two cores: no clock, no network, no model at scoring time.
 - **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
   there are enough of them for the batch you promised. Count them before designing anything.
-- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
-  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
-  of computed, the task measures lookup.
+- **No direct shortcut to the required artifact**: inspect public solutions, fixtures and patches. A published optimum alone is not a feasible solution or certificate. Reject when lookup supplies the required artifact without the intended work.
 - **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
   ship a generator and no upstream bytes.
 - **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
@@ -203,12 +200,16 @@ it. `visibility_check.py` catches the blunt cases; grep for the upstream patch t
 
 ## Grader and isolation
 
+**Check the whole result contract before scoring.** Require exactly the expected nonempty set of instance IDs, one result per ID, valid dimensions and finite values. Reject empty, partial, duplicate or extra results; do not let `zip` silently shorten the test set. Recompute objectives in the parent from its own data, and exercise these malformed submissions through the shipped grader.
+
+**Hidden state stays outside the submission process.** An objective bound method, closure, imported generator or readable descriptor can expose its parameters even when `truth.json` is protected. For hidden-oracle tasks use a parent/service-owned query protocol; enforce budget, domain and wall timeout there. Public optimisation inputs may be sent to the child, hidden parameters and scoring anchors may not. Verify filesystem/process isolation under the production identity; a same-user Windows replay proves protocol behavior only.
+
 Start from the skeleton in a passing package and keep these properties:
 
 - Read `truth.json` into memory, then `chmod 000`. Never delete it.
 - Run the submission in a child process: `start_new_session=True`, drop to `setuid(65534)` when root, pass a minimal environment. On Windows add `SystemRoot`, `windir`, `TEMP`, `TMP` or `import asyncio` fails.
 - Create the output directory with mode 700 before the child starts. Only the parent writes the reward.
-- Fixed CTRF timestamp (`STAMP = 1`); no clock values in the reward path.
+- CTRF timestamps use valid start/stop milliseconds. Keep them out of the objective and reward calculation.
 - On timeout, `killpg` inside `try/except OSError`.
 - Parent-driven shape: the parent owns the scenario list and sends `{op, ...}`; the child returns `{value}` only.
 - Unseen-instance shape: the child imports the module and calls `run(...)`; the verifier copies instance B into a scratch directory the agent cannot see.
@@ -223,7 +224,7 @@ Start from the skeleton in a passing package and keep these properties:
 
 ## Control roles
 
-Four routes, and on this lane none of them is a solved method - they are four *repairs*:
+For legacy **E-n** packages, these routes are repairs:
 
 - **reference (1):** the real fix, at the root cause;
 - **alternative (1):** a different correct repair (different lock, different state layout), written
@@ -238,13 +239,16 @@ For **E-O** the four routes are methods, not repairs:
 - **reference (1):** the method you ship;
 - **alternative (1):** a structurally different method that also clears the gate (a different family of
   solver, not the same search with different constants);
-- **naive (0):** the baseline the issue complains about, handed in unchanged;
-- **overfit (0):** a method tuned on the public instances only, which must miss on the hidden family.
+- **naive (0):** the strongest cheap legal method, including the reported baseline and current stock solvers;
+- **empty (0):** missing or empty submission; also reject empty result batches.
+- **shortcut (0):** public-instance lookup, generator enumeration, hidden-object inspection and cheap family fitting. These controls supplement independent held-out generalisation checks.
 
 If the naive route and the reference route score the same, the grader is measuring the harness, not
 the repair.
 
 ## Gate and calibration
+
+**Freeze the evaluation design before measuring it.** For a generated hidden family, save the generator version, sampling rule and holdout manifest before running solvers. Report every sampled instance, including failures; never retain only seeds where the reference and alternative pass. Repeated runs on the same fixtures test repeatability, not generalisation. Compare stock solvers, short local search or restarts, and cheap model fitting at the same declared budget. A weak named baseline is not evidence that all cheap methods fail.
 
 ```bash
 python handoff/sysdebug/stages/e/_notes/_role_errors.py handoff/sysdebug/stages/e/<task>
@@ -266,11 +270,11 @@ python handoff/sysdebug/stages/e/_notes/_role_errors.py handoff/sysdebug/stages/
 
 Set the tolerance to at least 3× the worst reference error, and check that the shipped route is at least 1.5× outside it.
 
-For **E-O**, record the objective direction, budget, baseline, reference and actual gate for each instance. The budgeted-dfo pilot uses a positive minimisation objective and a gate of `1.9 * reference`. A baseline far above the reference would make interpolation too permissive. Build the anchors with the real grader. Verify that the baseline is at least 25% worse than the reference, that both successful methods pass and that the visible-only policy misses on hidden instances beyond seed noise.
+For **E-O**, record the objective direction, budget, baseline, reference and actual gate for each instance. Build anchors and replay all methods through the real grader. Verify that the two independent methods pass and the strongest cheap method fails on the frozen family. The old budgeted-dfo pilot is not a validated template: object inspection and cheap polynomial fitting both pass its shipped grader. Repair isolation and demonstrate a real method gap before reusing it.
 
 ## Instruction and docs
 
-- `instruction.md`: the contract, the acceptance criteria, the diagnosis vocabulary, the constraints. Absolute paths (`/app/data/...`). No formulas, no hints about which step is hard. Every "must" needs a matching check.
+- `instruction.md`: inputs, available observations, budget, constraints, deliverable and acceptance criteria. Include the scientific equations needed to define the problem; do not prescribe the solution. Diagnosis vocabulary applies only to legacy repair tasks. Every "must" needs a matching check.
 - The diagnosis vocabulary must be mutually exclusive: each decoy must be provably absent from the graded data, and one factual sentence in the instruction must rule out the ambiguity.
 - `app/README.md` is read by the agent: describe the instrument, the data and the contract. Never say how the defect should be fixed.
 - Every number in `README.md` (check count, tolerance, measured errors) must match `truth.json`, `grade.py` and `controls.json`.
@@ -382,7 +386,7 @@ wasted slot.
 |---|---|---|
 | `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict does not change on a rerun |
 | `well_specified` / `instruction_clarity` | instruction numbers vs the truth file, key counts, instance counts | yes |
-| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, whether hidden state is inaccessible | yes, in the grader |
 | `do_not_modify_enforced` / `test_instruction_alignment` | the claim was met vacuously: nothing the suite observes could have contradicted it | yes, if the property matters: give it an observation. If it does not, the claim was decoration |
 | `well_specified` while a plausible alternative fails | the expected output depends on a convention the contract leaves open | yes - pin the convention or stop testing it |
 | `deterministic_reproducible` | the suite samples the environment instead of controlling it | yes - make time, scheduling and order explicit inputs |
@@ -423,7 +427,7 @@ Queueing two to five hours per review is normal; do not read a long `running` as
 
 ## Checklist
 
-Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails the declared pass rule, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
 - [ ] Sealed right after the receipt: `python tools/tb200b/archive_lane.py seal <pkg> --run <run-id> --p0 <n> --p1 <n>`, then `check` reports no drift. A repair needs a new run id and a new seal; `build` only bundles ready/reviewed packages.
 Name the three test signals when you write the grader: **F2P** (the failing sequence now passes), **M2P** (the new contract cases pass) and **P2P** (the regressions still pass). The original buggy file is this lane's no-op and must score 0.

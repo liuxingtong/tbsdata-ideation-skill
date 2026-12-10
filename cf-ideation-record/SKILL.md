@@ -76,37 +76,12 @@ all, and a flat record dies here in an hour instead of after a build.
 This is the step that decides whether the source is worth a build, and it has a definition,
 because "greedy versus search" is otherwise unfalsifiable.
 
-* *The greedy* is the strongest plan you can write in one sitting **with no search**: one pass,
-  at most one improvement step (a marginal-cost rule, or a single repair). Write down where you
-  drew that line.
-* *The search* is seeded simulated annealing or iterated local search over the same plan space,
-  at least 10,000 moves, and its result must be stable across **three seeds**. A weak search
-  will "pass" the test on a flat source and send you into a build that cannot work.
-* *The verdict*: if the cheapest honest greedy comes within **30 %** of the search, the source
-  is flat - stop, do not write a decoder. Report all three numbers (greedy as stated, greedy
-  with one improvement, search) so the verdict is auditable.
-* *Does the constraint bind?* It binds when the plans that beat the bar use at least 90 % of it
-  on some instance. Slack is not a feeling: print the slack of every hard constraint under the
-  trivial plan, and print the utilisation the plant actually ran at. 113 free lanes out of 700
-  at every period, or a real plant at 0.55 utilisation, means the obvious rule is optimal and
-  the source cannot carry `difficult`.
+* Compare a one-pass rule, one improvement step, a short iterative hill climb, and an appropriate stock solver under recorded budgets. A weak no-search baseline is not enough.
+* Run the reference and a structurally independent alternative through the actual grader. Repeat stochastic methods across at least three prespecified seeds; retain failures.
+* Reject the current task shape when a cheap method passes. Do not raise the gate merely to rescue it. A 30% objective gap is not a universal scientific requirement.
+* Test whether the claimed scientific constraint matters: relax/remove it and measure feasibility and objective changes. Report slack in physical units. Low average utilisation does not prove the optimum is trivial; 90% utilisation is not a universal admission rule.
 
-A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
-
-**Probe, five steps (`restart_probe.py`, about two minutes per package).**
-1. Run it: it scores 12 seeded shuffles of the order list that feeds the plan defining `trivial`,
-   and prints `rho = (t - R) / (t - r)` per instance.
-2. Read the window it prints. On every instance `alpha` must satisfy `1 - rho_alt <= alpha < 1 - rho`,
-   where `rho_alt` is the same ratio for the independent role, which still has to pass.
-3. Empty window: no `alpha` saves the pair. Act in this order - tighten what the cap allows, replace
-   one of the two instances, split the objective (next block) - and do not spend a slot.
-4. Non-empty: set `alpha` at the low end of the window, default 0.4, never above `1 - rho - 0.05`.
-5. Sort every measured weakness into two piles: `rho < 1 - alpha` may be stated in the README,
-   `rho >= 1 - alpha` goes to the ledger only. Before submitting, search the package for any sentence
-   that names a method which clears the bar, and delete it. That includes the probe's own output:
-   a `restart.json` inside `authoring/evidence/` is a documented shortcut, and a reviewer filed it
-   as a `graded_instances_discriminate` failure the moment it existed. Write the record outside the
-   package and delete the copy the probe leaves behind.
+**Legacy restart probe.** Use restart_probe.py ratios only as diagnostics for the existing cost-plus-cap template. Keep every passing shortcut and its evidence in authoring records. If it defeats the intended difficulty, mark the shape HOLD and redesign or stop. Do not hide successful controls to improve a review, and do not replace held-out instances based on their measured outcomes.
 
 **Cost + cap shape: measure four numbers, then decide.**
 1. `cap` = the makespan of the plan the record ran, i.e. one-pass dispatch in record order. It is
@@ -131,9 +106,7 @@ you have opened the bytes and reconciled them. Both happen before any package wo
   two cores: no clock, no network, no model at scoring time.
 - **Instances you control**: they exist, or a fixed-seed generator you ship produces them, and
   there are enough of them for the batch you promised. Count them before designing anything.
-- **No answer we could reuse as the gate**: a published optimum, a leaderboard value, or - on a
-  defect task - the patch itself on an agent-visible path. If the number can be looked up instead
-  of computed, the task measures lookup.
+- **No direct shortcut to the required artifact**: inspect public solutions, fixtures and patches. A published optimum alone is not a feasible solution or certificate. Reject when lookup supplies the required artifact without the intended work.
 - **A licence that allows the use**, recorded as a string in `provenance.json`; when it is unclear,
   ship a generator and no upstream bytes.
 - **A normally good heuristic cannot clear the gate.** Write that heuristic from the statement and
@@ -236,7 +209,7 @@ number it prints; if it cannot print a number, stop and fix that file.
    plus one cheap improvement step (move one job to its best position). It must come out
    strictly better than trivial.
 3. **Naive** — keep only the laziest legal rule of the construction. It must score reward 0 and
-   be at least 25 % worse than the reference.
+   fail the actual pass rule; report objective gap and runtime.
 4. **Defective** — take the reference and **delete the mechanism**: the reticle and pod
    transport, the blocking rule, the setup times. It must exceed the bar on *every* instance.
    If it passes anywhere, the bar is not testing the mechanism; go back to step 7.
@@ -276,10 +249,13 @@ it. `visibility_check.py` catches the blunt cases; grep for the upstream patch t
 
 ## Grader and isolation
 
-1. Read `tests/truth.json` into memory, then `unlink` it (or `chmod 000`) before submitted code
-   runs.
+**Check the whole result contract before scoring.** Require exactly the expected nonempty set of instance IDs, one result per ID, valid dimensions and finite values. Reject empty, partial, duplicate or extra results; do not let `zip` silently shorten the test set. Recompute objectives in the parent from its own data, and exercise these malformed submissions through the shipped grader.
+
+**Hidden state stays outside the submission process.** An objective bound method, closure, imported generator or readable descriptor can expose its parameters even when `truth.json` is protected. For hidden-oracle tasks use a parent/service-owned query protocol; enforce budget, domain and wall timeout there. Public optimisation inputs may be sent to the child, hidden parameters and scoring anchors may not. Verify filesystem/process isolation under the production identity; a same-user Windows replay proves protocol behavior only.
+
+1. Read `tests/truth.json` into memory, then deny the child access without deleting it; repeated verification must still work.
 2. Run the submission in a child process, which receives only view copies of the instances.
-3. On POSIX, drop the child to uid 65534 through `preexec_fn`.
+3. In the production Linux verifier, use supported subprocess identity arguments (user, group, extra_groups) with explicit permissions, or an isolated service/container. Fail closed when isolation is unavailable; same-user Windows runs are not security validation.
 4. Create the output directory root-only, mode 0700, before the child starts.
 5. Send the child's stderr to a file, never a pipe, and wrap `killpg` in `try/except OSError`.
 6. Recompute the objective and the reward in the parent from the verifier's own copy of the data.
@@ -295,6 +271,8 @@ has to beat the real dispatch, not a strawman - which is why the record's own pr
 route and the reference has to be measured against it.
 
 ## Gate and calibration
+
+**Freeze the evaluation design before measuring it.** For a generated hidden family, save the generator version, sampling rule and holdout manifest before running solvers. Report every sampled instance, including failures; never retain only seeds where the reference and alternative pass. Repeated runs on the same fixtures test repeatability, not generalisation. Compare stock solvers, short local search or restarts, and cheap model fitting at the same declared budget. A weak named baseline is not evidence that all cheap methods fail.
 
 `bar = reference + alpha * (trivial - reference)`, per instance, never below the reference (the
 reference must pass it) and never taken from a published result; `alpha = 0.4` by default, and the
@@ -337,7 +315,7 @@ litho-fab-nine-tools     ok      1.20      389%    1100   ok     ...
 |---|---|---|
 | `static` | preflight, operator guards, visibility, and every Dockerfile `COPY` source exists | fix what the report names; a missing `COPY` source burns two hours of image build per run |
 | `gate/ref` | `bar/reference`, must be ≤ 1.9 | the bar is too loose: make the trivial anchor stronger or the reference better |
-| `naive` | how much worse the laziest plan is, must be ≥ 25 % | too small: naive is too strong, or the reference is too weak |
+| `naive` | the strongest cheap control must fail the actual pass rule | passing means the intended difficulty is not established |
 | `ctrl` | the four role rewards, must read `1100` | the reference or the alternative missed a bar: fix the plan, not the bar |
 | `disc` | the defective plan must exceed the bar on every instance, by at least 1.05x | it passed somewhere: the bar is not testing the mechanism |
 
@@ -399,7 +377,7 @@ wasted slot.
 |---|---|---|
 | `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict does not change on a rerun |
 | `well_specified` / `instruction_clarity` | instruction numbers vs the truth file, key counts, instance counts | yes |
-| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, whether hidden state is inaccessible | yes, in the grader |
 | `deterministic_reproducible` | any clock, RNG, float accumulation | yes - fix seeds, use integer arithmetic |
 | `solvable` / oracle not 1 | re-run the shipped bytes locally first | yes, usually resources or contract |
 | `format` / `oracle-nop` | archive layout, task name, timeouts | yes |
@@ -436,13 +414,13 @@ Queueing two to five hours per review is normal; do not read a long `running` as
 | child stderr on a pipe | the timeout branch raises `PermissionError` and no reward is written |
 | a rule stated in the instruction that the grader does not implement | `test_instruction_alignment`: an unenforced rule is a false promise |
 | the trivial anchor taken from a deliberately bad plan | the bar lands at 3x the reference and 0.4 cannot save it |
-| a flat objective | no 25 % gap exists (sum of completion times on factory data is like this) |
+| a flat objective | a strong cheap method passes; measure rather than impose a universal percentage |
 | picking instances by stop count or window width | they either clear the bar by distance alone or no independent plan can |
 | a second package from the same data with other constants | padding; the reviewer asks what is different |
 
 ## Checklist
 
-Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
+Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative passes, the naive route fails the declared pass rule, and the `gate.json` formula matches `instances[].gate`. If a natural baseline clears the gate, discard the task - do not raise alpha.
 
 - [ ] Sealed right after the receipt: `python tools/tb200b/archive_lane.py seal <pkg> --run <run-id> --p0 <n> --p1 <n>`, then `check` reports no drift. A repair needs a new run id and a new seal; `build` only bundles ready/reviewed packages.
 

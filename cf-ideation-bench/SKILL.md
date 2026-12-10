@@ -82,35 +82,16 @@ Read it this way:
 
 ## Suite mining
 
-Where this lane's instances come from. A suite is admissible on five structural properties and one
-provenance property; one missing line stops the candidate before any packaging work. Check them **by
-downloading and measuring**, never from an abstract or a README.
+Download and audit the primary release: model, data, licence, objective, constraints, dimensions and source identity. Benchmark variants belong to one scientific seed.
 
-1. **No proven optimum.** The release paper or site says the values are best-known records, not
-   optima. A library that publishes proven optima, or that a strong open-source solver already
-   solves to optimality, is disqualified before any task design.
-2. **Instance as-is with a deterministic score.** The objective is a scalar the verifier recomputes
-   from the submitted file: integer distances, no clock, no randomness, no external service.
-3. **Fits the grading box.** 2 CPUs, 4,096 MB, no network, no GPU. The reference must solve one
-   instance in seconds to a couple of minutes, and the n×n distance matrix must fit in memory
-   (about 4,500 customers is the practical ceiling for a Python list-of-lists).
-4. **Enough instances for a batch.** Six per task (three public, three hidden) and twenty-plus per
-   family, otherwise the batch stops after one task. Count them before designing anything.
-5. **A natural wrong-objective starter.** You must be able to ship a small, textbook-grade solver
-   for a *different* objective than the one scored, in one file, with no network. If the only
-   sensible starter already optimises the scored objective, the shape is dead on arrival.
-6. **Real published data, not a generator.** Synthetic instances (a factorial design, a simulator,
-   a fixed-seed generator) can pass every mechanical check and still draw P0
-   `scientifically_grounded`: the review reads them as background, not as a scientific setting.
-   Real operator or benchmark data is what survives that criterion.
+1. Choose a scientific objective and a deliverable that actually tests it. A known optimum does not disqualify a task: distinguish looking up a number from constructing a feasible solution or checking a valid certificate.
+2. Recompute the objective and constraints independently. State tolerances and budgets. Use appropriate resources; the legacy VRP template's size and memory limits are not universal rules.
+3. For reusable-method claims, freeze independent evaluation instances before measuring methods. A single documented record may support a static-solution task but not a broad generalisation claim. Do not require six instances merely to fill a template.
+4. Compare the reference, an independent alternative, a competent short heuristic and a suitable stock solver. The strongest cheap control must fail the declared aggregate pass rule; no universal 2% gap applies.
+5. A starter for the wrong objective is optional. Also test a cheap solver for the correct objective so the task cannot pass solely because the starter is deliberately weak.
+6. Published synthetic benchmarks are admissible when their model and assumptions substantiate the scientific claim. Record generated versus measured quantities honestly. New generator seeds or problem sizes are variants, not independent sources.
 
-Then run the shape test: download five to ten instances, write the starter and a "competent"
-heuristic, **install one public solver**, and measure three numbers per instance - our reference,
-the statement's competent heuristic, and the public solver. The suite is admitted only if the public
-solver is measurably worse than the reference on most instances (band `b - r` at or above 2%), and
-the statement's heuristic clears neither. If the stock solver matches the reference, the source has
-no specialist headroom and no packaging work will save it: change the objective or the instance
-family, not the bar.
+The historical CVRP template below is a case study, not the definition of lane D. If a stock solver already clears the gate, stop that task shape; changing the objective requires a scientific reason, not just a lower pass rate.
 
 **Supply, not skill, sets throughput.** A family yields roughly `objectives × 3` tasks: at most
 three per instance set, and only as many objectives as genuinely change what the solver must do.
@@ -259,13 +240,17 @@ calibration: one package claimed 1882/2906/4907 in its README while the files pr
 
 ## Grader and isolation
 
+**Check the whole result contract before scoring.** Require exactly the expected nonempty set of instance IDs, one result per ID, valid dimensions and finite values. Reject empty, partial, duplicate or extra results; do not let `zip` silently shorten the test set. Recompute objectives in the parent from its own data, and exercise these malformed submissions through the shipped grader.
+
+**Hidden state stays outside the submission process.** An objective bound method, closure, imported generator or readable descriptor can expose its parameters even when `truth.json` is protected. For hidden-oracle tasks use a parent/service-owned query protocol; enforce budget, domain and wall timeout there. Public optimisation inputs may be sent to the child, hidden parameters and scoring anchors may not. Verify filesystem/process isolation under the production identity; a same-user Windows replay proves protocol behavior only.
+
 Treat the submission as hostile code that runs on the same machine as the scorer. Four invariants,
 and every one of them has been violated once:
 
 1. **Recompute, never read.** `solve()` receives exactly five keys: `id`, `points`, `demands`,
    `capacity`, `max_routes`. Public instances additionally carry `gate` and `reference` for
    `bench.py`; graded ones do not, and the instruction must say so. Read `truth.json` into memory,
-   then `unlink` it; the parent recomputes every route length and the maximum, and never trusts a
+   then protect it from the child without deleting it; the parent recomputes every route length and the maximum, and never trusts a
    number the submission reports.
 2. **Score from a different privilege domain.** Run the submission in a child that drops to uid
    65534 (`setgroups([])`, `setgid`, `setuid`); if the drop fails, fail closed. `chmod 700` the
@@ -292,16 +277,17 @@ design says they land. A package whose controls pass by accident is untested, no
 | Role | What it must be | Expected reward |
 |---|---|---|
 | `reference` | `solution/plan.py` | 1 |
-| `alternative` | same construction, **different acceptance rule** (first-improvement drain) | 1, ≤ bar on every hidden instance |
-| `naive` | laziest legal plan (nearest neighbour / first fit) | 0, at least 25% worse than reference |
+| `alternative` | independently implemented method with a different search/construction principle | 1, ≤ bar on every hidden instance |
+| `naive` | laziest legal plan (nearest neighbour / first fit) | 0, measurably worse and failing the declared pass rule |
 | `empty` | submit nothing | 0 |
 
-The alternative is the independent witness that the bar is reachable. It must differ in the decision
-rule, not in code layout - two copies of the same rule are one witness measured twice. It sometimes
+The alternative is the independent witness that the bar is reachable. It must differ in algorithmic principle; changing only the acceptance rule of the same search is not sufficient independence. It sometimes
 beats the reference (a real case: 1,408 vs 1,432), which is fine and is the strongest evidence you
 have that the bar is not tuned to one implementation.
 
 ## Gate and calibration
+
+**Freeze the evaluation design before measuring it.** For a generated hidden family, save the generator version, sampling rule and holdout manifest before running solvers. Report every sampled instance, including failures; never retain only seeds where the reference and alternative pass. Repeated runs on the same fixtures test repeatability, not generalisation. Compare stock solvers, short local search or restarts, and cheap model fitting at the same declared budget. A weak named baseline is not evidence that all cheap methods fail.
 
 ```
 gate = floor(reference + 0.40 * (baseline - reference))    per instance, minimise
@@ -347,7 +333,7 @@ none.
   `authoring/evidence/baseline.json` with the command that reproduces it.
 - `reference` - `solution/plan.py`: same construction, plus a bottleneck-aware balance search.
 - Hard constraints: `gate ≥ reference` (the reference passes its own bar), `gate < baseline` (the
-  stock solver fails it), `naive` at least 25% worse than `reference`, and `alternative` at or below
+  stock solver fails it), `naive` failing the declared pass rule, and `alternative` at or below
   `gate` on **every hidden instance**. `build` refuses a package whose alternative misses any hidden
   gate, and a package whose band is under 2% on any hidden instance is not worth submitting.
 - Every published number (README table, instruction range, `max_routes`) is rendered from
@@ -488,7 +474,7 @@ writing nothing.
 ```powershell
 $env:TB200_LEDGER='handoff/algo/ledger-d.json'
 python tools/tb200b/pipe_d.py pool --ids 341-360          # download, then measure start/ref/gate/gap
-python tools/tb200b/pipe_d.py plan --tier 3000            # pick 3 hidden + 3 public from unused ids
+python tools/tb200b/pipe_d.py plan --tier 3000            # inspect unused development candidates; do not select holdout by margin
 python tools/tb200b/pipe_d.py build --name <task> --tier 3000 --customers "2,900-3,100" `
     --public <sid,sid,sid> --hidden <sid,sid,sid> --check
 python tools/tb200b/pipe_d.py submit handoff/algo/stages/d/<task> --label algo-d-b<N> --slot D-<NN>
@@ -496,10 +482,9 @@ python tools/tb200b/pipe_d.py receipts                    # poll runs in flight,
 python tools/tb200b/pipe_d.py status                      # four gates / platform run / counted or not
 ```
 
-- `plan` reads every package's `provenance.json` and excludes ids already used; the three with the
-  widest margin become the hidden set.
+- `plan` excludes previously used IDs but its legacy margin ranking is a development aid only. Do not use its three widest margins as generalisation evidence. Freeze a source-supported split independently of measured solver outcomes, then report every instance.
 - `build` measures the alternative against all hidden instances and **refuses to emit a package if
-  any one of them clears the bar**.
+  any one of them misses the bar**.
 - Only the lane root calls the submitter. One label per batch, one slot per task.
 
 ## Receipt failures
@@ -513,7 +498,7 @@ failures are not yours at all.
 | `difficult` / `novel` / `agentic` | Which method the reviewer says clears the bar | No - shape level. Keep as a P1 remnant, do not resubmit |
 | `well_specified` | Instruction numbers vs truth, key counts, instance counts, `max_routes` provenance | Yes |
 | `essential_difficulty` | Whether the task is "one pass and done" | Usually travels with the three above |
-| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, chmod 700, stderr to file, when truth is unlinked | Yes, in the grader |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, chmod 700, stderr to file, whether hidden state is inaccessible | Yes, in the grader |
 | `deterministic_reproducible` | Any clock, RNG or float accumulation | Yes - fix seeds, use integer distances |
 | `solvable` / oracle not 1 | Re-run the shipped bytes locally first | Yes, usually resources or contract |
 | `task_security` | Truth, labels or keys inside the image | Yes |
@@ -631,7 +616,7 @@ and a checklist item that cannot fail is not a check.
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice
 and must agree with itself, the no-op/empty submission fails, **every trap fails**, every alternative
-passes, the naive route fails by at least 25%, and the `gate.json` formula matches
+passes, the naive route fails the declared pass rule, and the `gate.json` formula matches
 `instances[].gate`. If a natural baseline clears the bar, discard the task - do not raise alpha.
 
 Run this top to bottom; each line has a command or a file to open.
@@ -639,11 +624,11 @@ Run this top to bottom; each line has a command or a file to open.
 - [ ] The suite passes the six tests in `Suite mining`; the instances you plan to use are absent from
       every package's `provenance.json`.
 - [ ] The competent heuristic `c` was written from the instruction and measured **above** the bar.
-- [ ] `plan` returns six instances; the hidden split carries the three largest margins.
+- [ ] The evaluation split is frozen independently of solver outcomes; no largest-margin selection for hidden tests.
 - [ ] `build --check` exits 0 (it refuses if the alternative misses any hidden gate).
 - [ ] `environment/app/plan.py` contains no `_balance`/`_drain` and has a neutral docstring.
 - [ ] `gate.json`, the README table and the instruction's ranges agree (all rendered, not typed).
-- [ ] `tests/grade.py`: five keys, truth unlinked, uid 65534, chmod 700, stderr to a file,
+- [ ] `tests/grade.py`: public-schema keys only, truth protected without deletion, uid 65534, chmod 700, stderr to a file,
       killpg on every exit path, CTRF summary under `results`.
 - [ ] four gates green: `verify.ps1 <task>` exits 0.
 - [ ] local review shows no failing checks, or only `difficult` / `novel` / `agentic`.

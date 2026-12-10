@@ -36,8 +36,9 @@ g_i                  >= cost(reference, i)  never set the gate below your own wi
 ```
 
 Line three is the one never run locally and always run in review. It is a **worst case over cheap
-methods**, not an average over your reference: one instance where a cheap method clears is enough, so
-"the reference beats the naive route by 2.4x on average" is evidence of nothing.
+methods**, not an average over your reference. Apply the declared aggregate pass rule to every control.
+With an all-instances rule, reject when a cheap method clears every gate; passing one instance alone
+is not disqualifying. Report every instance, not only average improvement.
 
 The cheap-method class `C` is finite and enumerable per task:
 
@@ -45,7 +46,7 @@ The cheap-method class `C` is finite and enumerable per task:
 |---|---|
 | constant | one vector, plan or scalar for every instance - the degenerate policy |
 | greedy | the ordering a competent person writes from the statement in an hour, with no search |
-| formula | the statement's own objective, plugged in and minimised directly |
+| formula | a cheap closed-form or low-order fit that actually clears the gate; public equations alone are not a shortcut |
 | lookup | the answer read from something shipped: a fixture, a log, `bench.py`, an upstream value |
 | memorised | the public instances' answers, applied to the hidden ones |
 
@@ -230,6 +231,10 @@ other side, which is why the two sections sit next to each other.
 
 ## Grader and isolation
 
+**Check the whole result contract before scoring.** Require exactly the expected nonempty set of instance IDs, one result per ID, valid dimensions and finite values. Reject empty, partial, duplicate or extra results; do not let `zip` silently shorten the test set. Recompute objectives in the parent from its own data, and exercise these malformed submissions through the shipped grader.
+
+**Hidden state stays outside the submission process.** An objective bound method, closure, imported generator or readable descriptor can expose its parameters even when `truth.json` is protected. For hidden-oracle tasks use a parent/service-owned query protocol; enforce budget, domain and wall timeout there. Public optimisation inputs may be sent to the child, hidden parameters and scoring anchors may not. Verify filesystem/process isolation under the production identity; a same-user Windows replay proves protocol behavior only.
+
 One principle: **the parent is the only trusted process.** Anything the submission reports is a claim,
 and anything the submission can write is attacker-controlled.
 
@@ -240,7 +245,7 @@ and anything the submission can write is attacker-controlled.
   into the child's own `scratch/` (777); keep `/logs/verifier` root-only (700); send `stderr` to a
   file, never a pipe; `killpg` on timeout.
 - The parent validates the answer and recomputes the objective itself. Never read a number reported by
-  the submission. CTRF `start`/`stop` are constants - no clock at scoring time.
+  the submission. CTRF `start`/`stop` are valid millisecond timestamps; timestamps are metadata and never affect the score.
 
 This `Popen(user=...)` harness is what made `anti_cheat_robustness` and `verifier_execution_isolation`
 pass after the warehouse repair; a `preexec_fn` version was rejected as "not a robust child harness".
@@ -255,7 +260,7 @@ Four roles, four measurements of the band - not four files to produce:
 |---|---|---|
 | `reference` | the band is not empty | reward 1 |
 | `alternative` | the band belongs to the class, not to one solver | reward 1, every hidden instance <= gate |
-| `naive` | the band excludes the laziest legal shortcut | reward 0, at least 25% worse than the reference |
+| `naive` | the band excludes the laziest legal shortcut | reward 0, measurably worse and failing the declared pass rule |
 | `empty` | the reward file exists and defaults to zero | reward 0 |
 
 An `alternative` that beats the reference is fine: it is evidence that `g` sits above a class rather
@@ -264,6 +269,8 @@ nothing - the point is a different algorithm family, and when it fails, the inst
 rather than the gate being tight.
 
 ## Gate and calibration
+
+**Freeze the evaluation design before measuring it.** For a generated hidden family, save the generator version, sampling rule and holdout manifest before running solvers. Report every sampled instance, including failures; never retain only seeds where the reference and alternative pass. Repeated runs on the same fixtures test repeatability, not generalisation. Compare stock solvers, short local search or restarts, and cheap model fitting at the same declared budget. A weak named baseline is not evidence that all cheap methods fail.
 
 Write the same formula in `instruction.md`, `README.md` and `gate.json`:
 
@@ -303,35 +310,18 @@ Both forms are only parameterisations of where to sit in the band; the arithmeti
 is the one in `What fails`. Calibrate through the real `tests/grade.py`, always, and always with the
 five probes:
 
-1. `naive` is reward 0 and `|naive - reference| / reference >= 0.25`;
+1. the strongest cheap baseline has reward 0 under the actual aggregate pass rule; report its gap and cost without imposing a universal percentage;
 2. `alternative` is reward 1 on every hidden instance;
 3. a **no-search greedy** and a **short hill climb**, written by you and never shipped, both fail;
 4. for a vector decision (staffing, capacity, dispatch counts) **sweep the constant plans**: every flat
-   vector in the plausible range must fail every hidden instance. A constant that passes turns the task
+   vector in the plausible range must fail the declared aggregate pass rule. A constant that passes the whole task turns the task
    into "guess a number", and the review says so - "a constant [18]*32 clears all six hidden days" -
    failing `difficult`, `graded_instances_discriminate` and `essential_difficulty` together;
-5. draw hidden instances as **small perturbations of the public parameters**, not fresh draws from the
-   whole range. This is the instance-distribution law in miniature: a wide distribution contains
-   regimes where the mechanism does not pay, and each such instance is a free pass for a method that
-   ignores it. Measured - wide draws: a constant beat the reference on 4 of 6 days, best constant at
-   0.29x the reference; narrowed to +-2% / +-3%: 1.21-1.57x on every day, which is a band.
+5. define a scientifically justified evaluation range before measuring solvers. Public and hidden instances share the model, but hidden parameters are independently sampled and frozen. A narrow operating regime is valid when the source supports it; narrowing around successful runs is outcome selection.
 
-Probes 3 and 4 are one test: enumerate `C` and require every member to fail *somewhere*. Probe 5 is why
-that test can pass at all - the mechanism has to be load-bearing in the region the hidden instances
-come from. Public and hidden instances must therefore **share the mechanism and not the numbers**;
-sharing the numbers is memorisation, sharing nothing is a different skill, and neither tests this one.
+Probes 3 and 4 test the declared cheap-method list. Each method must fail somewhere in the fixed suite; report all cases. Do not infer robustness from repetitions of the same fixtures.
 
-**A handed formula caps the difficulty, and no gate setting repairs it.** When the statement writes the
-full objective - the queueing replay with its Erlang-C term, the cost weights, the gate -
-`well_specified` passes and `difficult` fails in the same breath: "the full replay formula is supplied
-... about 150 lines of stdlib Python, an undergraduate could do it in a few hours". The conflict is
-structural. If the statement fully specifies the objective and the deliverable is a **point** in that
-objective's domain, then specifying and solving are the same operation up to arithmetic, and
-specificity and difficulty cannot both hold. It dissolves only when the deliverable is a **function** -
-a policy mapping observed state to action, replayed by the grader over states the statement never
-enumerates. Then the statement can be exact about the language of the answer while the answer stays
-open, which is where difficulty belongs. A constant clearing probe 4 is the degenerate case of the same
-defect: a point is a policy with nothing left to observe.
+**A complete formula is necessary specification, not an automatic shortcut.** An explicit scientific model can still require difficult optimisation. Choose a solution vector, reusable solver, feedback policy or verifiable certificate according to the problem. Reject the design when a measured cheap method passes, not because the statement states its equations. If a reusable method is requested, test it on independently held-out instances; if a certificate is requested, verify its validity rather than matching the author's certificate.
 
 ## Instruction and docs
 
@@ -449,7 +439,7 @@ of the bytes?** A triple verdict does not change on a rerun, so resubmitting it 
 |---|---|---|
 | `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict survives a rerun |
 | `well_specified` / `instruction_clarity` | instruction numbers against the truth file, key counts, instance counts | yes |
-| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, whether hidden state is inaccessible | yes, in the grader |
 | `deterministic_reproducible` | any clock, RNG, float accumulation | yes - fixed seeds, integer arithmetic |
 | `solvable` / oracle not 1 | re-run the shipped bytes locally first | yes, usually resources or contract |
 | `format` / `oracle-nop` | archive layout, task name, timeouts | yes |
@@ -504,21 +494,20 @@ Queueing two to five hours per review is normal; do not read a long `running` as
 
 Six mechanical checks, not four (see `handoff/algo/prompts/COMMON.md`, Mill): the reference runs twice
 and agrees with itself, the no-op submission fails, **every trap fails**, every alternative passes, the
-naive route fails by at least 25%, and the `gate.json` formula matches `instances[].gate`. If a natural
+naive route fails the declared pass rule, and the `gate.json` formula matches `instances[].gate`. If a natural
 baseline clears the gate, discard the task - never raise alpha.
 
 - [ ] The claim is one sentence in `provenance.json`, and `C` was enumerated against it in writing.
 - [ ] `strongest_heuristic` is recorded and is worse than the gate; an independent alternative clears
       every hidden instance.
-- [ ] Hidden instances are perturbations of the public parameters, not fresh draws: the mechanism is
-      load-bearing where they come from.
-- [ ] The deliverable is a function the grader replays, not a point the statement already optimises.
+- [ ] The source supports the evaluation range; the unscreened holdout was frozen before solver measurement.
+- [ ] The deliverable fits the scientific task, and cheap methods fail under its complete public contract.
 - [ ] Sealed right after the receipt: `python tools/tb200b/archive_lane.py seal <pkg> --run <run-id>
       --p0 <n> --p1 <n>`, then `check` reports no drift. A repair needs a new run id and a new seal.
 - [ ] `provenance.json` names the paper and the instance source; the instruction never does.
 - [ ] The natural greedy (nearest neighbour, due-date order, ratio sort) scores 0 on at least one graded
       instance - measured, not assumed.
-- [ ] `opt_controls.py --strict` gives 1/1/0/0, the naive route is at least 25% worse, and
+- [ ] `opt_controls.py --strict` gives 1/1/0/0, the naive route fails the declared pass rule, and
       `check_gate_consistency.py` is clean.
 - [ ] `preflight_package.py` 0 errors, `operators.py lint` 0 guards, `visibility_check.py` clean.
 - [ ] The submission runs as nobody and the reward directory is chmod 700 before it starts.
