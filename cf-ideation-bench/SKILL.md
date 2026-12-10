@@ -640,6 +640,8 @@ Run this top to bottom; each line has a command or a file to open.
 
 ## References
 
+- Current shared author contract (bundled): [author-contract.md](references/author-contract.md). Read this before using historical template examples.
+
 - Pipeline and baked-in rules: `handoff/algo/PIPELINE-D.md`
 - Instance inventory and sid map: `references/instances.md`
 - Receipt evidence, dead shapes and engine drift: `references/evidence.md`

@@ -451,6 +451,8 @@ Name the three test signals when you write the grader: **F2P** (the failing sequ
 
 ## References
 
+- Current shared author contract (bundled): [author-contract.md](references/author-contract.md). Read this before using historical template examples.
+
 - `references/sources.md` — defect ledger: used, verified-not-used, rejected.
 - `references/receipt-outcomes.md` — recurring rubric verdicts and their fixes.
 - `verify.ps1` / `verify.sh` — run the seven gates on one or more packages.

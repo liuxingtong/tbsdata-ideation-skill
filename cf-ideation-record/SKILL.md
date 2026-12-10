@@ -461,6 +461,8 @@ Four things have failed on this lane:
 
 ## References
 
+- Current shared author contract (bundled): [author-contract.md](references/author-contract.md). Read this before using historical template examples.
+
 - `references/rubric-outcomes.md` — the 17 criteria that have actually failed on this lane, how
   each one failed, and the fix.
 - `references/sources.md` — the source ledger and the five-question checklist.

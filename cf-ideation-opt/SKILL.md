@@ -516,6 +516,8 @@ baseline clears the gate, discard the task - never raise alpha.
 
 ## References
 
+- Current shared author contract (bundled): [author-contract.md](references/author-contract.md). Read this before using historical template examples.
+
 - Author contract: `handoff/algo/prompts/COMMON.md`
 - Lane B brief: `handoff/algo/prompts/LANE-B.md`
 - Licence and sources: `handoff/algo/LICENSE-FINDINGS.md`
