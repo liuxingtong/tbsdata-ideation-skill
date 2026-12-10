@@ -1,23 +1,16 @@
-# Archived skills
+# Historical index
 
-These are the skills from before the five-lane split. They are **Chinese**, they overlap each other,
-and none of them is the current contract for a lane. They are kept because the history is useful and
-because deleting them would destroy the only record of how the earlier batches were built.
+The current workflows are listed in the [repository guide](../README.md). These records preserve earlier commands, examples and lessons. Check each claim against the current author contract before reusing it.
 
-Do not load them for new work. The live catalog is one directory up:
-
-| Lane | Skill |
+| Record | Contents |
 |---|---|
-| A (closed) | `cf-ideation-parked` |
-| B | `cf-ideation-opt` |
-| C | `cf-ideation-record` |
-| D | `cf-ideation-bench` |
-| E | `cf-ideation-issue` |
+| [B workflow](lane-workflows/cf-ideation-opt.md) | Earlier paper sourcing, pilots and packaging notes |
+| [C workflow](lane-workflows/cf-ideation-record.md) | Earlier record sourcing and operational examples |
+| [D workflow](lane-workflows/cf-ideation-bench.md) | Earlier benchmark selection and evaluation notes |
+| [E workflow](lane-workflows/cf-ideation-issue.md) | Earlier issue evidence and reproducibility notes |
+| `tbscience-ideation/` | Original combined workflow |
+| `tb200-open-benchmark-batch/`, `science-ideation-bench/` | Earlier benchmark workflows |
+| `tb-science-acceptance/`, `cosmosforge/` | Earlier acceptance and platform guidance |
+| `tbscience-ideation.zip` | Retired original distribution |
 
-`tb200-open-benchmark-batch` is the Chinese twin of `cf-ideation-bench`; its batch loop, its
-receipt-triage table and its scale ceilings were translated into the English skill before it was
-moved here, so nothing in it is load-bearing any more.
-
-`tools/tb200b/skill_lint.py` only audits `skills/*/SKILL.md`, so everything under this directory is
-out of scope by construction. If a skill here ever needs to come back, translate it to English and
-give it a lane first.
+Historical workflow files are preserved verbatim during repository reorganisation. Current source ledgers and receipt notes remain beside each active skill in `references/`.
