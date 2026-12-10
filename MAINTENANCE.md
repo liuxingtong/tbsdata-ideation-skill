@@ -1,13 +1,14 @@
-# Skill维护原则
+# Skill maintenance principles
 
-适用于本项目全部skill及其飞书导读。每次更新先整理现有结构，再补必要内容。
+Apply these principles whenever updating a skill or its Feishu guide.
 
-1. 正文围绕执行顺序：寻源、判断、造题、交付；每段说明一个动作及其完成条件。
-2. 共同规则只维护一份，各线正文只解释来源差异；下载包可自动带入共同规范。
-3. 用正向、直接的操作说明表达要求。保留会改变行为的必要边界，每个边界只写一次。
-4. 历史失败、个案参数、平台故障与旧命令放references或handoff；正文仅链接需要时读取的资料。
-5. 新结论替换或合并旧规则。删除失效、重复、相互覆盖的条款，避免不断追加“补充”和例外。
-6. 正文以80行以内为目标；超出先检查能否合并或下沉。信息完整性优先于机械凑行数。
-7. 发布前核对来源分工、科学契约、独立验收和可复跑入口；同步正文、下载包与飞书导读。
+1. Organise execution text around finding a source, evaluating it, building the task and delivering it. Give each paragraph one action and its completion condition.
+2. Maintain shared rules once. Lane skills explain source-specific work; standalone downloads include the shared contract automatically.
+3. Use direct, affirmative instructions. Keep each necessary behavioural boundary in one place.
+4. Put historical failures, individual parameters, platform incidents and old commands in references or handoff records. Link them where needed.
+5. Merge new findings into existing rules and replace superseded instructions. Remove obsolete, duplicated or conflicting clauses.
+6. Aim for at most 80 lines per skill body. Review longer bodies for consolidation; preserve necessary information rather than meeting a mechanical quota.
+7. Before publishing, verify source ownership, scientific acceptance, independent evaluation and replay entry points. Synchronise execution text, download archives and Feishu guidance.
+8. Write all model-facing skill instructions and shared contracts in English. Human-facing Feishu guidance may use Chinese and should display the shared rules directly.
 
-检查命令：`python tools/tb200b/skill_lint.py --strict`。该检查验证结构、长度和必要入口；内容准确性由实际审阅与实验负责。
+Run `python tools/tb200b/skill_lint.py --strict`. This checks structure, length and required links; review and experiments establish scientific correctness.
