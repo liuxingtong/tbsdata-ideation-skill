@@ -5,6 +5,12 @@ description: Use when adding or editing a lane skill. The eighteen sections ever
 
 # The lane skills
 
+All four lanes produce scientific optimisation tasks. The lane identifies the source.
+
+Use a documented model, meaningful constraints and a measured objective under an explicit budget. Choose the required artifact to fit the problem. For reusable methods, grade on held-out instances. The reference and an independent alternative must pass; the strongest cheap baseline must fail.
+
+Record the scientific seed: original paper, dataset, benchmark family or upstream issue, plus its underlying problem. Check this identity across lanes. Related sources describing the same problem share a seed. New random seeds, sizes and parameter settings are variants. Similar task types from independent scientific sources are allowed.
+
 Four lanes, four skills, one flat shape: **18 shared sections in a fixed order, then exactly one
 own section**. `tools/tb200b/skill_lint.py` is the referee; `tools/tb200b/skill_skeleton.py` is the
 single source of truth about what the skeleton is, imported by both the linter and the doc
@@ -15,7 +21,7 @@ generator, so the files, the lint and the Feishu page cannot disagree.
 | B | `cf-ideation-opt` | a paper-defined optimisation problem | `Paper mining` |
 | C | `cf-ideation-record` | instances that are real recorded data | `Record mining` |
 | D | `cf-ideation-bench` | an open benchmark with no proven optimum | `Suite mining` |
-| E | `cf-ideation-issue` | a real defect, located and repaired | `Defect mining` |
+| E | `cf-ideation-issue` | an upstream optimisation bottleneck or method failure | `Defect mining` |
 
 No lane A skill: the lane is parked, evidence in `handoff/algo/PLAN-200-ABCD.md` 2.2.
 

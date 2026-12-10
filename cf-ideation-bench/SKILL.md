@@ -1,29 +1,21 @@
 ---
 name: cf-ideation-bench
-description: Use when an open benchmark has no proven optimum and a submitted method can be measured against a public solver on unseen instances.
+description: Use when sourcing scientific optimisation tasks from open benchmarks (lane D).
 ---
 
 # Lane D: open-benchmark tasks (bottleneck routing)
 
 ## Map
 
-| Decision | Evidence to collect |
-|---|---|
-| What decision changes? | State which objective or binding constraint changes the plan a standard solver returns. |
-| Can the gate distinguish methods? | On every hidden instance, score the public solver, the obvious heuristic, the reference and the alternative under comparable budgets. Record timeouts separately from objective values. |
-| When is another variant worthwhile? | Identify a decision that must change on the new instance family. A new size alone establishes scale. |
+All four lanes produce scientific optimisation tasks. The lane identifies the source.
 
-Start with **Suite mining** for provenance and **What fails** for the measured routing examples.
+Use a documented model, meaningful constraints and a measured objective under an explicit budget. Choose the required artifact to fit the problem. For reusable methods, grade on held-out instances. The reference and an independent alternative must pass; the strongest cheap baseline must fail.
 
-| point | what it is | how you get it |
-|---|---|---|
-| `t` | nothing submitted | the `empty` control |
-| `n` | the laziest legal method (nearest neighbour, first fit) | the `naive` control |
-| `c` | the best method the **statement itself** suggests | you write it, from the instruction alone |
-| `b` | the strongest **public, installable** method under the same budget | measure it: OR-Tools, SciPy, the stock solver |
-| `r` | what real work can actually achieve | `solution/plan.py` |
+Record the scientific seed: original paper, dataset, benchmark family or upstream issue, plus its underlying problem. Check this identity across lanes. Related sources describing the same problem share a seed. New random seeds, sizes and parameter settings are variants. Similar task types from independent scientific sources are allowed.
 
-For a minimised objective, both successful methods must reach the gate. Both the statement-derived heuristic and the public solver must miss it. If either baseline times out, record the timeout and measure another feasible baseline before estimating the gap.
+**Source.** An open scientific benchmark or instance family. Measure the public solver under the task budget before setting the gate.
+
+Start with **Suite mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
 
 ## What fails
 

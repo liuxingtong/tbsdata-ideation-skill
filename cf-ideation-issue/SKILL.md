@@ -1,18 +1,21 @@
 ---
 name: cf-ideation-issue
-description: Use when a documented upstream issue motivates a reproducible repair or a better method, or a controlled measurement defect supports a repair task.
+description: Use when sourcing scientific optimisation tasks from upstream issues (lane E).
 ---
 
-# Lane E: one pass from a real defect to a submittable package
+# Lane E: scientific optimisation from upstream issues
 
 ## Map
 
-| Choose the branch | Deliverable | First check |
-|---|---|---|
-| E-n: repair a defect | A patch, with a diagnosis when required | Reproduce the failure before the fix. Verify the fix on a fresh sequence and confirm normal behaviour still works. |
-| E-O: improve a method | A policy or solver evaluated on hidden instances | Reproduce the old method's shortfall. Score it alongside two independent successful methods and a policy tuned only on visible instances. |
+All four lanes produce scientific optimisation tasks. The lane identifies the source.
 
-Use **Defect mining** to trace the upstream change. Use **Control roles** and **Gate and calibration** for the selected branch. The controlled measurement-pipeline route is described in **Package**.
+Use a documented model, meaningful constraints and a measured objective under an explicit budget. Choose the required artifact to fit the problem. For reusable methods, grade on held-out instances. The reference and an independent alternative must pass; the strongest cheap baseline must fail.
+
+Record the scientific seed: original paper, dataset, benchmark family or upstream issue, plus its underlying problem. Check this identity across lanes. Related sources describing the same problem share a seed. New random seeds, sizes and parameter settings are variants. Similar task types from independent scientific sources are allowed.
+
+**Source.** A real upstream issue exposing an optimisation bottleneck or a method failure. New production follows E-O. Existing E-n repair instructions below support maintenance of legacy packages.
+
+Start with **Defect mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
 
 ## What fails
 

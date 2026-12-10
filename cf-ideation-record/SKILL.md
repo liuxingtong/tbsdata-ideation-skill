@@ -1,19 +1,21 @@
 ---
 name: cf-ideation-record
-description: Use when a real operational record supplies the instances and a submitted policy makes decisions across held-out records.
+description: Use when sourcing scientific optimisation tasks from real records (lane C).
 ---
 
 # Lane C: optimisation tasks from real records
 
 ## Map
 
-| Decision | Evidence to collect |
-|---|---|
-| Where do the instances come from? | Identify the original records, their units and the real operational constraints. Reserve whole shifts or workbooks for scoring. |
-| What does the agent deliver? | A policy developed on visible records that produces feasible plans for new records. |
-| Is there a meaningful choice? | Score random restarts and the obvious domain shortcut on each record. In lithography, grouping a product on one tool can save moves while missing the deadline. Some shifts allow both goals trivially. |
+All four lanes produce scientific optimisation tasks. The lane identifies the source.
 
-Start with **Record mining** and **Source audit**. Use **Gate and calibration** to compare the shortcuts with two independently constructed policies.
+Use a documented model, meaningful constraints and a measured objective under an explicit budget. Choose the required artifact to fit the problem. For reusable methods, grade on held-out instances. The reference and an independent alternative must pass; the strongest cheap baseline must fail.
+
+Record the scientific seed: original paper, dataset, benchmark family or upstream issue, plus its underlying problem. Check this identity across lanes. Related sources describing the same problem share a seed. New random seeds, sizes and parameter settings are variants. Similar task types from independent scientific sources are allowed.
+
+**Source.** Real experimental or operational records. Scheduling is eligible when the constraints and objective carry the scientific problem.
+
+Start with **Record mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
 
 ## What fails
 

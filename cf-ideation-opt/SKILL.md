@@ -1,28 +1,21 @@
 ---
 name: cf-ideation-opt
-description: Use when a paper defines an optimisation problem, an instance distribution and a method to compare against a named baseline.
+description: Use when sourcing scientific optimisation tasks from papers (lane B).
 ---
 
 # Lane B: authoring a paper-defined optimisation task
 
 ## Map
 
-| Decision | Evidence to collect |
-|---|---|
-| What does the agent deliver? | A method that the verifier can run on fresh draws from the paper-defined distribution. |
-| What must the agent learn? | Identify the regime where the paper's mechanism matters and allocate the available budget accordingly. |
-| Is the family worth building? | Run the original named baseline and the candidate method under equal budgets. Inspect the worst seed and an independent alternative before choosing the gate. |
+All four lanes produce scientific optimisation tasks. The lane identifies the source.
 
-Start with **Paper mining** for the distribution and **Gate and calibration** for the comparison. A one-line priority rule tied the dense-formation reference on all eight hidden instances. Test the strongest cheap rule early.
+Use a documented model, meaningful constraints and a measured objective under an explicit budget. Choose the required artifact to fit the problem. For reusable methods, grade on held-out instances. The reference and an independent alternative must pass; the strongest cheap baseline must fail.
 
-Here `I` is the instance distribution, `m` the mechanism and `g` the gate.
+Record the scientific seed: original paper, dataset, benchmark family or upstream issue, plus its underlying problem. Check this identity across lanes. Related sources describing the same problem share a seed. New random seeds, sizes and parameter settings are variants. Similar task types from independent scientific sources are allowed.
 
-| wrong term | how it surfaces |
-|---|---|
-| `m` is missing - the deliverable is a point the statement already optimises | `well_specified` and `difficult` cannot both pass |
-| `g` sits above the frontier, or `I` is too wide | a constant, a greedy or a plugged-in formula clears the gate, so `difficult` fails |
-| the reference is the source's *baseline* rather than its method | `g` is set where a mechanism-blind method already sits |
-| `I` spans regimes where `m` does not pay | a constant beats the reference on some instances |
+**Source.** Paper-defined problem, mechanism or method.
+
+Start with **Paper mining**, then **Source audit**, **Control roles** and **Gate and calibration**.
 
 ## What fails
 
