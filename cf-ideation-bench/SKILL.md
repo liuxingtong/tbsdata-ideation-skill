@@ -11,11 +11,15 @@ Read [the shared author contract](references/author-contract.md) for common eval
 
 ## Find a source
 
+Start from the shared capability map and rejection cache. Screen at most three sources using metadata, write the eight-line condition card in the shared contract, then deepen only candidates with source-backed conditions and a plausible evaluator.
+
 Find a published scientific benchmark with complete instances, model and evaluation rules. Record its version, licence and public solution information.
 
 Save the original URL, version, licence, input hashes and scientific seed identity. Distinguish measurements, author-generated inputs and modelling assumptions.
 
 ## Evaluate a candidate
+
+For an added capability, test a control that ignores its distinguishing structure under the same information and budget. Record proposed, pilot-tested and contrast-supported coverage separately.
 
 Run the strongest suitable public solver under the intended budget. Distinguish a feasible solution, a best-known result and a proven bound.
 
