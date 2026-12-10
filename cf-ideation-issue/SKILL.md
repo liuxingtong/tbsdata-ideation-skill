@@ -33,4 +33,4 @@ Keep scoring independent of submitted claims and protect hidden evaluation state
 
 Deliver the source record, task statement, fixed environment, reference solution, independent evaluator, control results and one replay command. Record the stage: source audit, pilot, packaged or platform verified.
 
-Advance candidates supported by scientific and baseline evidence. For the rest, save the decisive evidence and choose the next source. Store progress and individual incidents in the handoff directory; consult historical references when maintaining an old package.
+Advance candidates supported by scientific and baseline evidence. For the rest, save the decisive evidence and choose the next source. Store progress and individual incidents in the handoff directory; consult the [historical workflow](https://github.com/liuxingtong/tbsdata-ideation-skill/blob/main/_archive/lane-workflows/cf-ideation-issue.md) when maintaining an old package.
