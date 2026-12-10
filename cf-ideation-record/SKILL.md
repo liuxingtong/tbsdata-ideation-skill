@@ -1,25 +1,19 @@
 ---
 name: cf-ideation-record
-description: Build a CosmosForge/TB200 optimisation task whose instances are real recorded data. A nine-step runbook — every step has the command, the pass test, and what to change when it fails.
+description: Use when a real operational record supplies the instances and a submitted policy makes decisions across held-out records.
 ---
 
 # Lane C: optimisation tasks from real records
 
 ## Map
 
-The task shape you are building: the agent gets a folder of real recorded data, delivers one `.py`
-file, and is scored on the objective value of the plan it produces, against a hidden per-instance
-bar.
+| Decision | Evidence to collect |
+|---|---|
+| Where do the instances come from? | Identify the original records, their units and the real operational constraints. Reserve whole shifts or workbooks for scoring. |
+| What does the agent deliver? | A policy developed on visible records that produces feasible plans for new records. |
+| Is there a meaningful choice? | Score random restarts and the obvious domain shortcut on each record. In lithography, grouping a product on one tool can save moves while missing the deadline. Some shifts allow both goals trivially. |
 
-**Use this** when the data is a real record (a plant's published benchmark, a recorded trace, an
-operational dataset), the decision is one well-defined optimisation, and a deterministic script can
-recompute the objective.
-
-**Do not use this** when the task needs the network, a GPU or a model at scoring time, when there is
-a single known answer to compare against, or when the work is analysis rather than a decision.
-
-The sections are the work order, top to bottom. `What fails` carries the ten steps with their
-commands; `Batch loop` and `Receipt failures` take over once you run several tasks at a time.
+Start with **Record mining** and **Source audit**. Use **Gate and calibration** to compare the shortcuts with two independently constructed policies.
 
 ## What fails
 
@@ -97,23 +91,32 @@ because "greedy versus search" is otherwise unfalsifiable.
 
 A slack source dies exactly like a synthetic one. This is the cheapest kill there is.
 
-**Second probe, twelve seeds, one command.** Shuffle the order list that feeds the plan defining
-`trivial` and score it with your own grader:
-`python handoff\algo\stages\c\_shared\restart_probe.py <package>`. It prints
-`rho = (t - R) / (t - r)`, the share of the reference's gap a shuffle recovers. With
-`bar = r + alpha*(t - r)` a shuffle clears the bar iff `rho >= 1 - alpha`, so the admissible alpha is
-`alpha < 1 - rho`: at the default 0.4, **build only when `rho < 0.6`**. Because alpha never goes
-below 0.3, `rho >= 0.7` kills the instance under that objective however strong the reference is
-(722 orders: 1400 annealing moves took the reference 74822 to 72364, `rho` 0.92 to 0.86 - still
-dead). The limitation never goes into `provenance.json` - the reviewer reads it as a recipe.
+**Probe, five steps (`restart_probe.py`, about two minutes per package).**
+1. Run it: it scores 12 seeded shuffles of the order list that feeds the plan defining `trivial`,
+   and prints `rho = (t - R) / (t - r)` per instance.
+2. Read the window it prints. On every instance `alpha` must satisfy `1 - rho_alt <= alpha < 1 - rho`,
+   where `rho_alt` is the same ratio for the independent role, which still has to pass.
+3. Empty window: no `alpha` saves the pair. Act in this order - tighten what the cap allows, replace
+   one of the two instances, split the objective (next block) - and do not spend a slot.
+4. Non-empty: set `alpha` at the low end of the window, default 0.4, never above `1 - rho - 0.05`.
+5. Sort every measured weakness into two piles: `rho < 1 - alpha` may be stated in the README,
+   `rho >= 1 - alpha` goes to the ledger only. Before submitting, search the package for any sentence
+   that names a method which clears the bar, and delete it. That includes the probe's own output:
+   a `restart.json` inside `authoring/evidence/` is a documented shortcut, and a reviewer filed it
+   as a `graded_instances_discriminate` failure the moment it existed. Write the record outside the
+   package and delete the copy the probe leaves behind.
 
-**Flat `rho` wants a different scalar.** Move the mechanism into the cost and keep the old objective
-as a hard cap. Same 625-order workbook, both rows on the canonical bar: makespan 74088 / 67094 /
-70859 against bar 69892 - the shuffle is 1.4 % over, so this row is admissible (`rho` 0.46); tool
-moves 308 / 248 / 405 against bar 272 - a 1.49x miss. Both rows use the same data, decode and grader
-skeleton; only the scalar changes. Under the pre-2026-12-09 gate (`trivial`-anchored, bar 71290) the
-makespan row looked dead, and that is what sent this lane to tool moves: **re-check that pivot
-against the canonical bar before treating the makespan family as closed.**
+**Cost + cap shape: measure four numbers, then decide.**
+1. `cap` = the makespan of the plan the record ran, i.e. one-pass dispatch in record order. It is
+   public: it goes in `instances.json` and in the instruction.
+2. `trivial` = that plan's cost. `extreme` = the plan that minimises the cost with the cap ignored -
+   every unit of work on one resource.
+3. `reference` = the best plan you can build under the cap; `bar = reference + alpha * (trivial -
+   reference)`, with `alpha` from the probe steps above.
+4. Two rejections, both before any documentation. `makespan(extreme) <= cap`: one line answers the
+   task, so drop the pair, or tighten the cap to `0.95 * makespan(extreme)` and rebuild `reference`.
+   `cost(plan that minimises the old objective) <= bar`: the two directions do not conflict, drop it.
+5. Both pass: build. The cap is published, the bar stays hidden.
 
 ## Source audit
 
@@ -206,6 +209,12 @@ that the Dockerfile copies into the image.
 If you copy a package by hand instead, check all three yourself. A stale `task.toml` name is a
 `stale-slug` finding.
 
+**A clone carries the old instance count into files the agent reads.** The multi-instance README, the
+starter's docstring, the builder's prose and `task.toml` keywords all name the machine or instance
+count, and a generator that patches only the data ships a contract that contradicts the verifier: the
+reviewer files it as a `well_specified` P0, not a typo. After generating, grep the agent-visible tree
+for the old number and fail the build on a hit; the data files are the only place it may appear.
+
 **One edit you must make:** the skeleton's `authoring/provenance/build_instances.py` still writes the
 pre-2026-12-09 bar (`trivial + alpha * (reference - trivial)`). Change that line to
 `reference + alpha * (trivial - reference)` and put `formula_direction: "reference_anchored"` in
@@ -287,7 +296,7 @@ route and the reference has to be measured against it.
 
 `bar = reference + alpha * (trivial - reference)`, per instance, never below the reference (the
 reference must pass it) and never taken from a published result; `alpha = 0.4` by default, and the
-restart probe below decides whether that alpha is small enough.
+probe steps in Record mining decide whether that alpha is small enough.
 `authoring/evidence/gate.json` keeps `trivial`, `reference`, `bar` and the
 ratio `bar/reference`, which must stay ≤ 1.9.
 

@@ -1,4 +1,4 @@
-# Run the four B-lane gates on one or more packages.
+# Run the five B-lane gates on one or more packages.
 #
 #   .\skills\cf-ideation-opt\verify.ps1                          # every package in handoff\algo\stages\b
 #   .\skills\cf-ideation-opt\verify.ps1 mapf-dense-formation      # named packages under the stage dir
@@ -40,6 +40,8 @@ foreach ($target in $Targets) {
   & $py.Source -B (Join-Path $root "tools\tb200b\operators.py") lint $pkg | Out-Null
   if ($LASTEXITCODE -ne 0) { $failed += $pkg; continue }
   & $py.Source -B (Join-Path $root "tools\tb200b\visibility_check.py") $pkg --quiet | Out-Null
+  if ($LASTEXITCODE -ne 0) { $failed += $pkg; continue }
+  & $py.Source -B (Join-Path $root "tools\tb200b\check_gate_consistency.py") $pkg | Out-Null
   if ($LASTEXITCODE -ne 0) { $failed += $pkg; continue }
 }
 

@@ -1,23 +1,18 @@
 ---
 name: cf-ideation-issue
-description: Use when turning a real defect into a TB200/CosmosForge task package for lane E — either an upstream issue that was fixed, or a bug injected into a measurement pipeline. Walks one pass from picking the defect to a package that passes the seven local gates, then submitting it and recording the platform verdict. It does not choose the science; it removes the repeated packaging mistakes.
+description: Use when a documented upstream issue motivates a reproducible repair or a better method, or a controlled measurement defect supports a repair task.
 ---
 
 # Lane E: one pass from a real defect to a submittable package
 
 ## Map
 
-You are turning one real defect into a task package: the shipped code fails, the reference fix
-passes, a hard-coded answer scores 0, and the local gates are green before a slot is spent.
+| Choose the branch | Deliverable | First check |
+|---|---|---|
+| E-n: repair a defect | A patch, with a diagnosis when required | Reproduce the failure before the fix. Verify the fix on a fresh sequence and confirm normal behaviour still works. |
+| E-O: improve a method | A policy or solver evaluated on hidden instances | Reproduce the old method's shortfall. Score it alongside two independent successful methods and a policy tuned only on visible instances. |
 
-**Use when** a real defect has a merged fix and can be reproduced deterministically inside one
-container, or when a defect injected into a measurement pipeline can be shaped to the same bar.
-
-**Do not use when** the failure needs the network, a GPU or a privileged container, when the fix is
-a timeout or a retry, or when reproduction is a coin flip.
-
-The sections are the work order, top to bottom. `Batch loop` and `Receipt failures` take over once
-you are running several tasks at a time.
+Use **Defect mining** to trace the upstream change. Use **Control roles** and **Gate and calibration** for the selected branch. The controlled measurement-pipeline route is described in **Package**.
 
 ## What fails
 
@@ -28,6 +23,7 @@ Everything else in this guide follows from these. If a design breaks one of them
 | The parent process owns every observation and the reward | A submission that writes its own observations can fake a perfect score | The child returns one value per call; the scenario, the checks and the reward stay in the parent |
 | The data used for grading is data the agent has never seen | A submission can hard-code answers it has seen | Give the agent instance A; grade on instance B built with a different seed, different constants, different held-out points |
 | `truth.json` is locked, not deleted | The verifier may run twice in one container | `os.chmod(TRUTH, 0o000)`; never `unlink` |
+| Every requirement is decidable from what the grader observes | A requirement the evidence cannot settle is not a requirement: it can be satisfied vacuously, and a reviewer will show how | For each clause of the contract, name the observation a violation would change. If no observation can exist, the clause does not belong in the contract |
 
 ## Defect mining
 
@@ -45,10 +41,26 @@ measurement pipeline that reproduces 20 times out of 20.
 5. **The build is cheap.** If the image takes 40+ minutes to compile (Envoy, ClickHouse, DuckDB
    from source), drop it.
 
+**Two shapes come out of this lane.**
+
+- **E-n, repair.** A defect with a merged fix; the agent repairs the shipped code; the suite is a
+  sequence of behavioural scenarios.
+- **E-O, method.** An issue showing that an existing method is not good enough (too slow, does not
+  converge, unsafe under a stated envelope, loses to a competitor inside a budget) with a merged
+  change that shows a better method exists. The agent implements the method; the suite is a family
+  of hidden instances scored against an anchor gate.
+
+The five conditions above hold for both, with two substitutions for E-O: condition 2 becomes "the
+merged change is a better method, not a timeout or a retry", and condition 4 becomes "the baseline
+method misses the gate on the instance family, 20 seeds out of 20".
+
 **How to find candidates** (full ledger in `references/sources.md`):
 
 1. Search symptoms, not project names: `hang`, `deadlock`, `never returns`, `100% CPU`, `stuck`,
-   `leak`. Adding `repro` to the query finds better issues than adding `bug`.
+   `leak`. Adding `repro` to the query finds better issues than adding `bug`. For E-O the vocabulary
+   is the language of a method losing: `too slow`, `scaling`, `fails to converge`, `outperform`,
+   `regret`, `budget`, `worse than`; the merged fix is usually a changed algorithm, not a changed
+   line.
 2. Use the GitHub search API with `is:issue+deadlock+in:title&sort=reactions`. Sort by reactions,
    not by date.
 3. Confirm the fix in three calls: `/issues/N` -> `/timeline` for the fixing PR number ->
@@ -61,6 +73,10 @@ measurement pipeline that reproduces 20 times out of 20.
 **Do not bother with**: Kafka, PostgreSQL, MySQL and SQLite (they do not take GitHub issues, so
 there is no issue-plus-PR pair); TiKV `deadlock` hits (all bot-filed CI flakes); third-party CVE
 proof-of-concept repos.
+
+**Facts decay; verify at the moment of use.** A merge, a version or a licence checked while mining is
+a hypothesis by the time you submit. Two sources on this lane were recorded as merged and were closed
+unmerged when re-checked later; one package was parked for it.
 
 MSynth builds RL tasks from real software failures. We are not training a model, but its four
 sourcing pipelines map onto this lane almost one-to-one, and two of them we were not using.
@@ -146,6 +162,7 @@ paragraph, the source is a textbook problem with a reskin, and the reviewer will
 |---|---|---|
 | A Python program the grader calls step by step | **Parent-driven calls.** The parent sends one call, the child answers with one value, the parent judges. Each call is capped at 5 s inside the child. | Services and state machines (E-01, E-05) |
 | A module the grader imports and calls once | **Unseen instance.** The child runs `run(calibration_path, holdout_path)`; the verifier passes instance B, never A. | Measurement pipelines plus a defect (E-23…E-30) |
+| A program implementing a method, run on instances | **Instance family and an anchor gate.** The verifier runs the program on hidden instances, scores the objective, and compares it with the recorded per-instance gate (see Gate and calibration). | Optimisation-shaped tasks (E-O) |
 
 Pick one before writing code; half of the grader depends on it.
 
@@ -192,6 +209,14 @@ Start from the skeleton in a passing package and keep these properties:
 - On timeout, `killpg` inside `try/except OSError`.
 - Parent-driven shape: the parent owns the scenario list and sends `{op, ...}`; the child returns `{value}` only.
 - Unseen-instance shape: the child imports the module and calls `run(...)`; the verifier copies instance B into a scratch directory the agent cannot see.
+- **Observations must separate implementations, not merely record outputs.** Two designs that differ in
+  the property under test but agree on every value the suite collects are indistinguishable to it. Choose
+  observations that co-vary with the property - trace labels, state counters, digests - and prove the
+  separation by shipping the near-miss as a control route. A one-line cheat that still scores 1 is
+  evidence that the observation set is too weak, not that the rule was unclear.
+- **Grading is a pure function of (submission, truth).** Time, scheduling and I/O order are inputs, not
+  ambient conditions: pass them in explicitly (a clock op, a parent-owned call order) so the same bytes
+  produce the same verdict on any machine and any load.
 
 ## Control roles
 
@@ -204,6 +229,14 @@ Four routes, and on this lane none of them is a solved method - they are four *r
   timeout, or turn the hang into a crash;
 - **empty (0):** no submission at all. For this lane the original buggy file is the "no-op", and it
   must score 0 as well.
+
+For **E-O** the four routes are methods, not repairs:
+
+- **reference (1):** the method you ship;
+- **alternative (1):** a structurally different method that also clears the gate (a different family of
+  solver, not the same search with different constants);
+- **naive (0):** the baseline the issue complains about, handed in unchanged;
+- **overfit (0):** a method tuned on the public instances only, which must miss on the hidden family.
 
 If the naive route and the reference route score the same, the grader is measuring the harness, not
 the repair.
@@ -230,12 +263,23 @@ python handoff/sysdebug/stages/e/_notes/_role_errors.py handoff/sysdebug/stages/
 
 Set the tolerance to at least 3× the worst reference error, and check that the shipped route is at least 1.5× outside it.
 
+For **E-O**, record the objective direction, budget, baseline, reference and actual gate for each instance. The budgeted-dfo pilot uses a positive minimisation objective and a gate of `1.9 * reference`. A baseline far above the reference would make interpolation too permissive. Build the anchors with the real grader. Verify that the baseline is at least 25% worse than the reference, that both successful methods pass and that the visible-only policy misses on hidden instances beyond seed noise.
+
 ## Instruction and docs
 
 - `instruction.md`: the contract, the acceptance criteria, the diagnosis vocabulary, the constraints. Absolute paths (`/app/data/...`). No formulas, no hints about which step is hard. Every "must" needs a matching check.
 - The diagnosis vocabulary must be mutually exclusive: each decoy must be provably absent from the graded data, and one factual sentence in the instruction must rule out the ambiguity.
 - `app/README.md` is read by the agent: describe the instrument, the data and the contract. Never say how the defect should be fixed.
 - Every number in `README.md` (check count, tolerance, measured errors) must match `truth.json`, `grade.py` and `controls.json`.
+- **State what must hold, never how to reach it.** Naming the mechanism - an order, a step, the fix
+  itself - converts the task into transcription: the reader no longer has to diagnose anything, and the
+  difficulty verdict follows.
+- **A contract is complete only when every conforming implementation is accepted and every
+  non-conforming one rejected.** Anything the expected output depends on - numbering, ordering, ties,
+  what survives a transition - is either written down or not tested.
+- **The documentation is derived from the suite, not remembered.** Counts, lifecycle wording and
+  evidence files drift the moment the grader changes; regenerate them, or they become claims the
+  reviewer checks line by line.
 
 ## Local gates
 
@@ -299,6 +343,10 @@ The verdict comes from `results[0].checks.<criterion>` (`outcome` and `explanati
 
 Update `handoff/sysdebug/ledger.json`: one entry per task with slot, task, run, P0 list, P1 list and a note. A resubmitted package makes the old run id void; write down why.
 
+**Slot naming.** Repair tasks keep `E-<n>`; method tasks are `E-O<n>` (O for objective). The
+`shape` field in the ledger is `S1`/`S2`/`S3` for repairs and `S4-method-gate` for E-O, and an E-O
+entry also records `trivial`, `reference` and `gate` for the instance it was calibrated on.
+
 **How this lane counts (user ruling, 2026-12-09).** An entry counts when it carries `counted: true`
 and a platform run whose `format`, `oracle-nop` and `ngrams` passed. For this lane the P0 exemption
 covers `scientifically_grounded` - a reviewer will keep failing a defect-repair task for not being a
@@ -332,10 +380,14 @@ wasted slot.
 | `novel` / `difficult` / `agentic` / `scientifically_grounded` | which method the reviewer says clears the gate | **no** - discard or reshape; a shape verdict does not change on a rerun |
 | `well_specified` / `instruction_clarity` | instruction numbers vs the truth file, key counts, instance counts | yes |
 | `anti_cheat_robustness` / `verifier_execution_isolation` | uid drop, `chmod 700` on the reward directory, when truth is unlinked | yes, in the grader |
+| `do_not_modify_enforced` / `test_instruction_alignment` | the claim was met vacuously: nothing the suite observes could have contradicted it | yes, if the property matters: give it an observation. If it does not, the claim was decoration |
+| `well_specified` while a plausible alternative fails | the expected output depends on a convention the contract leaves open | yes - pin the convention or stop testing it |
+| `deterministic_reproducible` | the suite samples the environment instead of controlling it | yes - make time, scheduling and order explicit inputs |
 | `deterministic_reproducible` | any clock, RNG, float accumulation | yes - fix seeds, use integer arithmetic |
 | `solvable` / oracle not 1 | re-run the shipped bytes locally first | yes, usually resources or contract |
 | `format` / `oracle-nop` | archive layout, task name, timeouts | yes |
 | only `difficult` remains | nothing - it is the shape | **no**; keep it as a P1 remnant and move on |
+| `essential_difficulty` on an E-O task | a generic heuristic clears the gate | yes - tighten the gate or move to the instance family where the baseline fails |
 
 Queueing two to five hours per review is normal; do not read a long `running` as a failure.
 
@@ -362,6 +414,9 @@ Queueing two to five hours per review is normal; do not read a long `running` as
 | `scientifically_grounded` fails | the task is "fix a bug" with no diagnosis | require `diagnosis.json`: the broken invariant and the transition that first breaks it |
 | `novel` fires | the issue id, repo name or an upstream snippet reached the instruction | keep them in provenance only |
 | Passes locally but oracle is 0 on the platform | `solve.sh` copies a file the image does not have | run `solution/solve.sh` end to end and check the exit code |
+| A reviewer satisfies the contract without doing the work | the observation set cannot separate the two implementations | add the observation that co-varies with the property, then re-run the cheat as a control route |
+| Instrument bias: a slow case is replayed fewer times than the others | the gate bounds wall time, and cost is not uniform across routes | keep every case inside the per-case budget so the schedule is the same for all of them; measure the slow one separately |
+| A recorded fact is stale | provenance is written once and read later, but merges, versions and licenses change | re-verify the fact at the moment of use, not at the moment of capture |
 
 ## Checklist
 
@@ -376,8 +431,15 @@ Name the three test signals when you write the grader: **F2P** (the failing sequ
 - [ ] `static` and `fabricator` score 0.
 - [ ] The verifier runs twice in the same container and writes a reward both times.
 - [ ] The diagnosis vocabulary is mutually exclusive and every decoy is provably absent.
+- [ ] Every clause of the contract has an observation that a violation would change, and the obvious
+      vacuous satisfaction of it fails.
+- [ ] The verdict is a pure function of the submission and the truth: no ambient time, scheduling or
+      I/O order.
+- [ ] Every convention the expected output depends on is stated in the instruction.
 - [ ] `e_gate` exits 0.
 - [ ] After review, at most two P1 criteria remain and each one is a genre verdict (`difficult` / `novel` / `agentic`); every mechanical P1 (`well_specified`, `test_instruction_alignment`, `do_not_modify_enforced`, `instruction_clarity`, `typos`, `resource_configuration`, `*_explanation_quality`, `task_readme`) is fixed before the next submission.
+- [ ] Method shape only: the baseline scores 0 on the family, the alternative scores 1, `bar /
+      reference <= 1.9`, and the overfit route misses on the hidden instances.
 - [ ] The ledger has the run id and the receipt's P0/P1 lists.
 
 ## References

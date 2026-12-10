@@ -3,7 +3,7 @@
 Ledger: `handoff/algo/ledger-d.json` (`entries` = counted, `in_flight` = queued runs).
 Counting rule: `format`, `oracle-nop`, `ngrams` passed + `rubrics` P0=0, P1≤2 + a run id.
 
-## 1. Counted (as of 2026-12-09 20:05, 13 entries)
+## 1. Counted (as of 2026-12-10 06:00: 27 entries, 24 distinct tasks)
 
 | slot | package | source | run | P0 | P1 | verdict |
 |---|---|---|---|---|---|---|
@@ -19,6 +19,7 @@ Counting rule: `format`, `oracle-nop`, `ngrams` passed + `rubrics` P0=0, P1≤2 
 | D-12 | xl-cvrp-6500-bottleneck | local review | run-45f0e1959464 | 0 | 0 | 38/38 rubric criteria pass (ngrams unavailable on the host) |
 | D-13 | xl-cvrp-3200-bottleneck | local review | run-aba84670910f | 0 | 0 | 0 failing checks |
 | D-14 | xl-cvrp-7000-bottleneck | local review | run-a564ff2c12b3 | 0 | 1 | `difficult` |
+| D-15 | xl-cvrp-7000-cap | local review | run-43d6e063ee77 | 0 | 0 | second objective on the D-14 set: longest route under a 1.05x total-distance cap |
 
 How to read it:
 
@@ -73,6 +74,11 @@ Cannot:
   and an informed one-shot solver passes.
 - guarantee throughput: the XL pool has four to six tasks left (`instances.md`); moving to another
   family is out of scope for this skill.
+- carry a new benchmark past the genre bar. Two attempts are on record: SPIDER (synthetic VRPSPD,
+  emission objective, 8.3% separation) passed the four gates and failed P0 `scientifically_grounded`;
+  ORTEC/EURO-Meets-NeurIPS VRPTW (real operator data, longest-route objective) passed with no P0
+  but drew exactly `novel` + `difficult` + `agentic` (P1=3). Both are one-file heuristics, which is
+  what the reviewers object to.
 
 ## 5. Two infrastructure failures worth recognising
 
@@ -110,3 +116,31 @@ Validated in a real build on 2026-12-09: D-12 (`xl-cvrp-6500-bottleneck`, five i
 4,844–8,766 customers) passed all four local gates after the rescue and was submitted as
 `run-739802f060c9`; before the rescue the same instance set was rejected because the alternative
 missed two hidden gates.
+
+## 7. Bar bookkeeping (which formula a package carries)
+
+The interpolation direction was changed on 2026-12-09: new packages anchor at the reference, older
+ones keep the direction they were measured with, and nothing is rebuilt for the formula alone
+because a rebuild re-runs the controls against a different bar and can turn a passing alternative
+into a failing one.
+
+| `formula_direction` | slots | arithmetic (minimise) | demand on the agent |
+|---|---|---|---|
+| `trivial_anchored` | D-03, D-04, D-05, D-08, D-09, D-10, D-11, D-12, D-13, D-14 | `start + 0.40*(reference - start)` | 40% of the demonstrated improvement |
+| `reference_anchored` | D-15 onward | `reference + 0.40*(start - reference)` | 60% of the demonstrated improvement |
+
+`python tools/tb200b/gate_audit.py` recomputes both directions from `instances[].gate`, `start` and
+`reference`, so the label is checkable rather than trusted; `--check` exits non-zero when an
+instance matches neither.
+
+Why the change. The 40% demand put the bar low inside `[reference, start]`; the 60% demand moves it
+into the upper part of that interval, where the method the statement suggests is less likely to
+reach. `reference` is untouched either way - the bar is above it by construction, so the oracle
+keeps passing - and the two directions differ by `0.2 * (start - reference)`, which is 2-6% of the
+start value on these instances: small enough that the ten old packages stay internally consistent,
+large enough that re-cutting them would change which controls pass.
+
+The general rule, worth carrying to any lane: the bar must be expressed as a fraction of the
+headroom **you demonstrated**, and the fraction must be chosen so the method the statement suggests
+fails. A bar quoted as a fraction of the *instance's* gap moves with the instance, not with the
+method, so it cannot be aimed at `c` at all.

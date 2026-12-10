@@ -52,3 +52,17 @@ Every row below was checked against the issue and the fixing pull request, not a
 3. How small can the reproduction be while still fitting one container?
 4. Which technique makes the failure deterministic: fixed interleaving, fake clock, injected failure, shrunken topology, or tightened parameters?
 5. Is the check binary ("returns within N seconds", "inside tolerance") rather than "looks right"?
+
+## E-O sources: "the existing method is not good enough"
+
+For method-shaped tasks the source is an issue in which a real method loses - too slow, does not
+converge, unsafe under a stated envelope, beaten inside a fixed budget - and a merged change shows a
+better method exists. Search vocabulary: `too slow`, `scaling`, `fails to converge`, `outperform`,
+`regret`, `budget`, `worse than`.
+
+| Source | What it evidences | Pilot |
+|---|---|---|
+| scipy #19918 (enhancement: another derivative-free method) + the merged COBYQA addition (`scipy/optimize/_cobyqa_py.py` exists in main, verified 2026-12-10) | scipy's derivative-free offering was considered insufficient; a model-based DFO method was accepted upstream | `stages/e/budgeted-dfo` (E-O1) |
+
+The instance family for an E-O task is ours; the source is genre evidence that the bar is attainable,
+not code to port.
