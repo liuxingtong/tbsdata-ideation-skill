@@ -31,35 +31,33 @@ Search scientific or engineering benchmark families in routing, scheduling, grap
 | Provenance | Original URL, version, usable licence, file hashes and source identity. | Record QOBLIB graph origins and hashes in `provenance.json`. |
 | Feasibility | Inputs, reference and verifier fit planned compute, storage and time. | Graph parsing and scoring finish inside the task budget. |
 
-Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions. Candidate sources to screen include MIPLIB 2017, JSPLIB/PSPLIB, BPPLIB, ISPD/ICCAD and unused QOBLIB families. Preserve the rejection evidence for SteinLib, TSPLIB, QAPLIB, QOBLIB network/topology/market-split and PGLib OPF before reopening them.
+Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions. Candidate sources to screen include MIPLIB 2017, JSPLIB/PSPLIB, BPPLIB, ISPD/ICCAD and unused QOBLIB families. Before revisiting previously rejected SteinLib, TSPLIB, QAPLIB, QOBLIB network/topology/market-split or PGLib OPF designs, read the failure evidence for the specific tested instances and scoring rule.
 
 ## 3. Run a decisive pilot
 
-Freeze inputs, available observations, compute budget, objective direction, scoring and aggregation before measuring. Use the same shipped evaluator for every method.
+Fix the inputs, information available to the solver, time budget, objective and scoring rule before comparing methods. Run every method through the same shipped evaluator.
 
-| Submission | Purpose | Maximum independent set example |
+| Method or check | What to do | Graph example |
 |---|---|---|
-| Reference | Demonstrate that the gate can be met. | Local search based on a published method. |
-| Independent reasonable method | Check that a second implementation passes with headroom. | Another starting strategy and search implementation. |
-| Strongest cheap control | Test whether an easy method already passes. Include greedy, random/short search and suitable public solvers. | Greedy selection on the same graphs and budget. |
-| Empty submission | Confirm that absent work fails. | No selected vertices submitted. |
-
-Record feasibility, objective, time and pass status for every instance, then apply the full task-level aggregation. Cheap controls must fail that aggregation; an independent reasonable method must pass with measured headroom. Measure the starter-to-reference gap and the independent method's gate margin before building; calibrate acceptable ranges for each problem family. Aim for at least 2% or 10 objective units where meaningful and explain another margin. If a cheap method passes, stop this design, save the result and reconsider the instances, gate or source in a separately frozen experiment. Evaluate the whole work of understanding the model, designing, implementing and debugging the method, rather than solver runtime alone.
-
-For example, the guide records 22 vertices for a starter and 24 for a reference on `brock400-1`. Judge the task on all shipped graphs, using the actual verifier.
+| Reference | Run a credible method to show that the required score is reachable. | Search for a set of nonadjacent vertices. |
+| Independent alternative | Run another reasonable implementation to check that the gate admits more than one method. | Change the search and starting strategy. |
+| Cheap control | Run simple rules, short random search and suitable public solvers at the same budget. | Repeatedly select an available vertex using a simple rule. |
+| Empty submission | Confirm that doing no work fails. | Submit no vertices. |
+| Compare results | For every instance record validity, objective, runtime and pass/fail; then apply the task-level rule. Measure the difference between cheap and strong methods and the alternative's margin above the gate. | Count selected vertices on each graph and check whether the whole submission passes. |
+| Decide | Continue only if a reasonable alternative passes with a reliable margin while cheap controls fail. If a cheap method passes, record the result and revise or abandon the design. Evaluate the work of understanding, designing, implementing and debugging the method. | A greedy set reaching the full-task gate means the current graph selection or gate needs revision. |
 
 ## 4. Choose delivery and acceptance
 
-| Delivery | Inputs and submission | Verification and workload | Main pilot risk |
+| Delivery | What the contestant receives and submits | How to score it | Main risk to test |
 |---|---|---|---|
-| Fixed-instance data | Give the full instances and ask for a structured solution per instance (`jobshop-makespan`: six public OR-Library schedules, submitted operation start times in `submission.json`). | Independently check constraints and objective for each instance; apply the stated aggregation (`jobshop`: precedence and machine non-overlap, then makespan; all six gates must pass for reward 1). | A standard solver such as CP-SAT or HiGHS may meet the gates quickly. Run the strongest applicable solver at the planned budget before accepting the design. |
-| Solver program | Give development instances and an input/output protocol; ask for a solver (`xl-cvrp-1000-bottleneck`: public coordinates, demands and fleet limit, plus a starter optimising total distance; submit `plan.py`). Freeze independent same-family evaluation instances and sampling before measurement. | Run the submitted program on unseen instances and verify each output (`xl-cvrp`: check capacity, fleet and one visit per customer, then bound the longest route; three held-out instances in this package). | Size-specific tuning may pass a narrow held-out set; test structural variation and run suitable off-the-shelf solvers as controls. |
+| Fixed-instance solution | Give all instances and ask for one structured answer per instance. | Check each answer against the constraints, recompute its objective and apply the stated whole-task rule. | A simple method or suitable off-the-shelf solver may already pass. |
+| Solver program | Give development instances and an input/output protocol; ask for a program that solves new instances. Freeze evaluation instances before testing. | Run the program on unseen instances, check each output and apply the same rule. | Tuning only for known instance sizes may pass; vary the structure and run public solvers as controls. |
 
-| Acceptance check | Rule | Maximum independent set example |
+| Acceptance check | Rule | Graph example |
 |---|---|---|
-| Instance set | Choose count by structural range and total runtime; freeze held-out instances before measuring a submitted program. | Use all shipped graphs for fixed-instance scoring. |
-| Input and feasibility | Validate format, IDs, types, dimensions, counts, ranges, duplicates and finite values before recomputing constraints and objective. | Validate vertex IDs and independence, then count vertices. |
-| Gate and aggregation | Publish the gate rule and tolerances; calibrate compatible scores or measured starter/reference results in the actual scorer. Accept every qualifying answer. | Starter 22, reference 24 and gate 23 on one graph; calibrate every graph and the full-task rule. |
+| Instance set | Select count and variety by problem structure and total runtime. | Use several graphs with meaningfully different sizes or structures. |
+| Input and feasibility | Check format, IDs, types, dimensions, ranges, duplicates and finite values before recomputing constraints and objective. | Verify that selected vertex IDs exist and no selected pair shares an edge, then count vertices. |
+| Gate and aggregation | Publish how scores are compared and combined. Calibrate gates using results from the same model and the actual evaluator. Accept every answer meeting the criterion. | Check each graph's vertex count against its gate, then apply the announced whole-task rule. |
 
 ## 5. Build, replay and submit
 
@@ -79,7 +77,7 @@ Provide instruction, README sections for Difficulty, Reference solution, Verific
 |---|---|
 | Evidence supports the task | Record source audit, pilot, packaged or platform-verified stage, with source, assumptions, scores, timings, receipts and next step. |
 | Cheap method passes | Save the per-instance evidence and stop the current design. |
-| Rollout is saturated | Recalibrate difficulty before counting it. Consider a stronger starter, justified tighter gate, larger instances or a different scientific objective. |
+| The tested agent repeatedly passes | Recalibrate difficulty before counting it. Consider a stronger starter, justified tighter gate, larger instances or a different scientific objective. |
 | Review capacity is exhausted | Stop submissions and record the queue state. Use a new folder per batch and keep at most two reviews active. |
 
 For historical source failures and older packages, consult the [archived D workflow](https://github.com/liuxingtong/tbsdata-ideation-skill/blob/main/_archive/lane-workflows/cf-ideation-bench.md).
