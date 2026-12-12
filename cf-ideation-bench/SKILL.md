@@ -21,7 +21,12 @@ An **instance** is one input. A **reference** demonstrates attainability. A **ch
 
 ## 2. Find and screen a source
 
-Search scientific or engineering benchmark families in routing, scheduling, graph optimisation, packing and layout. Compare candidate sources with existing tasks and recorded rejections. Screen at most three by metadata, then deepen only a source with evidence and a plausible evaluator. Write a source card covering identity, capability, supplied inputs, decisions, available feedback, source-native limits, acceptance and a decisive control.
+| Step | Action | Graph example |
+|---|---|---|
+| Find a direction | Search open benchmarks for real scientific or engineering problems in routing, scheduling, graph optimisation, packing or layout. | Find a source with graph files and a vertex-selection problem. |
+| Check existing work | Look for tasks using the same underlying source and read why earlier designs were rejected. | Check whether these graphs were already used. |
+| Screen candidates | Review metadata, rules and licence for at most three sources per batch; deepen one with source evidence and an independent evaluator. | Confirm that graphs are downloadable and selected vertices can be checked against edges. |
+| Write a source card | Record source identity, intended decision, given inputs, available feedback, native limits, acceptance and the decisive simple control. | Record graph provenance, selection rules, the no-edge constraint and a greedy control result. |
 
 | Check | Required evidence | Maximum independent set example |
 |---|---|---|
