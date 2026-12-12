@@ -31,7 +31,7 @@ Search scientific or engineering benchmark families in routing, scheduling, grap
 | Provenance | Original URL, version, usable licence, file hashes and source identity. | Record QOBLIB graph origins and hashes in `provenance.json`. |
 | Feasibility | Inputs, reference and verifier fit planned compute, storage and time. | Graph parsing and scoring finish inside the task budget. |
 
-Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions. Candidate sources to screen include MIPLIB 2017, JSPLIB/PSPLIB, BPPLIB, ISPD/ICCAD and unused QOBLIB families. Preserve the rejection evidence for SteinLib, TSPLIB, QAPLIB, QOBLIB network/topology/market-split and PGLib OPF before reopening them.
+Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions. Candidate sources to screen include MIPLIB 2017, JSPLIB/PSPLIB, BPPLIB, ISPD/ICCAD and unused QOBLIB families. Preserve the rejection evidence for SteinLib, TSPLIB, QAPLIB, QOBLIB network/topology/market-split and PGLib OPF before reopening them. See [historical D-lane receipts and rejected shapes](references/evidence.md) before reusing an old source.
 
 ## 3. Run a decisive pilot
 
@@ -44,7 +44,7 @@ Freeze inputs, available observations, compute budget, objective direction, scor
 | Strongest cheap control | Test whether an easy method already passes. Include greedy, random/short search and suitable public solvers. | Greedy selection on the same graphs and budget. |
 | Empty submission | Confirm that absent work fails. | No selected vertices submitted. |
 
-Record feasibility, objective, time and pass status for every instance, then apply the full task-level aggregation. Cheap controls must fail that aggregation; an independent reasonable method must pass with measured headroom. Aim for at least 2% or 10 objective units where meaningful and explain another margin. If a cheap method passes, stop this design, save the result and reconsider the instances, gate or source in a separately frozen experiment. Evaluate the whole work of understanding the model, designing, implementing and debugging the method, rather than solver runtime alone.
+Record feasibility, objective, time and pass status for every instance, then apply the full task-level aggregation. Cheap controls must fail that aggregation; an independent reasonable method must pass with measured headroom. Measure the starter-to-reference gap before building. The [CVRPLib XL instance inventory](references/instances.md) records an example-specific screening heuristic: gap >=8% was promising, 1-3% marginal, and <1% unusable for that XL configuration. Recalibrate these ranges for each new problem family. Aim for at least 2% or 10 objective units where meaningful and explain another margin. If a cheap method passes, stop this design, save the result and reconsider the instances, gate or source in a separately frozen experiment. Evaluate the whole work of understanding the model, designing, implementing and debugging the method, rather than solver runtime alone.
 
 For example, the guide records 22 vertices for a starter and 24 for a reference on `brock400-1`. Judge the task on all shipped graphs, using the actual verifier.
 
@@ -66,7 +66,7 @@ For the independent-set example, validate vertex IDs and independence before cou
 | Rebuild | Generate the package from original inputs and fixed dependencies. Preserve hashes and one replay command. | Rebuild graph data and record hashes. |
 | Replay | Run reference, alternative, cheap, empty, malformed, forged and timed-out submissions through shipped entry points. | Score `submission.json` with the actual grading script. |
 | Isolation | Keep hidden truth, reference/authoring files and scoring outputs under trusted verifier control. Bound submitted-program resources and output. | The contestant writes the answer; the verifier reads graphs and computes the score. |
-| Image contents | Agent image contains public inputs. Verifier image contains `/tests/test.sh` and every scoring dependency. | Check the relevant Dockerfile `COPY` commands. |
+| Image contents | In `environment/Dockerfile`, `COPY data/` when public inputs live there. In `tests/Dockerfile`, copy `tests/test.sh` to `/tests/test.sh` and every directory read by scoring, such as `instances/`. Run `oracle-nop` after building both images because format preflight can miss absent files. | Check that the agent can read the graphs and the verifier can read every scoring input. |
 | Platform | Run `format`, `oracle-nop`, `ngrams` and `rubrics`; inspect final attempts, rubric details and matching package hashes. | Retain the four-check receipt for the exact package version. |
 
 Provide instruction, README sections for Difficulty, Reference solution, Verification and Provenance, fixed environment, reference, independent verifier, controls and replay command. Derive README objective values, gates and control results from actual evaluator runs. Rerun after a package change. Match task duration, schema and resources.

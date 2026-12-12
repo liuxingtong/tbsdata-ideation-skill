@@ -11,4 +11,4 @@ Apply these principles whenever updating a skill or its Feishu guide.
 7. Before publishing, verify source ownership, scientific acceptance, independent evaluation and replay entry points. Synchronise the English Skill, D-lane download and Feishu guidance.
 8. Write all model-facing skill instructions and shared contracts in English. Human-facing Feishu guidance may use Chinese and should display the shared rules directly.
 
-Run `python tools/tb200b/skill_lint.py --strict`. This checks structure, length and required links; review and experiments establish scientific correctness.
+Before release, check links from `cf-ideation-bench/SKILL.md`, confirm the D-lane ZIP contains the current directory, and run `python -m zipfile -t cf-ideation-bench.zip` from this repository. The main project has an additional linter at `tools/tb200b/skill_lint.py`; use it only from that project when it supports the current skill layout. Review and experiments establish scientific correctness.

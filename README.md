@@ -1,6 +1,6 @@
 # D-lane scientific optimisation skill
 
-The current workflow builds scientific optimisation tasks from open benchmarks. Read the [English skill](cf-ideation-bench/SKILL.md) or download [the D-lane package](cf-ideation-bench.zip). The [Chinese Feishu guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) follows the same six sections and uses maximum independent set as a running example.
+The current workflow builds scientific optimisation tasks from open benchmarks. Read the [English skill](cf-ideation-bench/SKILL.md) or download [the D-lane package](cf-ideation-bench.zip). Appendix B of the [Chinese Feishu guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) follows the six sections of the English skill and uses maximum independent set as a running example. The guide body also contains the task explanation and historical source notes.
 
 The skill covers the task pattern, source screening, decisive pilot, delivery and acceptance, package replay, and platform review. Its rules are in one `SKILL.md`.
 
