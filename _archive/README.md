@@ -14,3 +14,5 @@ The current workflows are listed in the [repository guide](../README.md). These 
 | `tbscience-ideation.zip` | Retired original distribution |
 
 Historical workflow files are preserved verbatim during repository reorganisation. Current source ledgers and receipt notes remain beside each active skill in `references/`.
+
+The archived `cf-ideation-opt.zip`, `cf-ideation-record.zip`, `cf-ideation-issue.zip` and `lane-skills.zip` are earlier downloads. The repository root now distributes only the D-lane ZIP.

@@ -6,7 +6,7 @@ B sources papers, C real records, D open benchmarks, and E upstream optimisation
 
 Use one capability map across all lanes: K known-model optimisation; Q experiment selection with limited noisy observations; L joint identification and control; R coupled resource decisions; P independently checkable correctness or optimality certificates. These are search labels, not evidence of coverage. Relate a proposed capability to the relevant TBScience family without copying benchmark tasks, solutions or instances.
 
-Before deep reading, check the source registry and rejection cache, choose an uncovered capability, and inspect at most three candidates per batch using abstracts, metadata, README and licence. Write one eight-line condition card per source:
+Before deep reading, query the shared source lookup and underlying-source aliases, then check the registry and rejection cache. The production ledger alone omits held sources recorded in condition cards; a cache miss is not proof of novelty. Choose an uncovered capability and inspect at most three candidates per batch using abstracts, metadata, README and licence; deepen at most one candidate in that batch. Store raw responses in evidence files and show only fields needed for the current decision, rather than full repository trees, HTML or logs. Write one eight-line condition card per source:
 
 1. Identity: original URL, version, licence, underlying scientific source ID and lane.
 2. Capability: gap, closest existing task, and the additional reasoning step required.
@@ -19,7 +19,7 @@ Before deep reading, check the source registry and rejection cache, choose an un
 
 Mark unavailable fields unknown. Advance only when the source supports the claimed conditions and a plausible independent evaluation. Read methods or retrieve a small data sample next; acquire full inputs only after the decisive pilot needs them. Record changed evidence, URLs, hashes, rejection reason, revisit trigger and bytes/pages read; reopen a rejected source when new evidence addresses its blocker. Reading volume is a cost proxy; claim token savings only with measured token usage.
 
-For each claimed added capability, score a control that ignores the relevant structure under the same information and budget. Record proposed, pilot-tested and contrast-supported coverage separately. Parameter changes create instances; changed information, exploitable structure or native limits may change methods and require experimental confirmation. Noise or query limits added without scientific support do not establish coverage. Keep existing scientifically useful K tasks while prioritising demonstrated gaps.
+For each claimed added capability, score a control that ignores the relevant structure under the same information and budget. Classify methods by the information and scientific reasoning they use: a short physics-aware method is not an ignoring-physics control. Record proposed, pilot-tested and contrast-supported coverage separately. Parameter changes create instances; changed information, exploitable structure or native limits may change methods and require experimental confirmation. Noise or query limits added without scientific support do not establish coverage. Keep existing scientifically useful K tasks while prioritising demonstrated gaps.
 
 Maintain separate counts for unique scientific sources, supported capabilities and instances. Platform checks, model solving difficulty and training gains are separate outcomes. Borrow analysis methods from secondary literature; construct tasks from independent scientific sources.
 
@@ -35,7 +35,7 @@ For reusable methods, freeze independent evaluation instances and sampling rules
 
 Verify the forward model and the effect of its scientific constraints. Through the actual scoring entry point, compare the reference, an independent reasonable alternative, the strongest cheap method and an empty submission under the same aggregation rule. Include suitable simple rules, short searches and public solvers. Retain all instances, repetitions, costs and failures.
 
-Evaluate modelling and method construction as well as runtime. Reference and independent alternatives should meet the scientific criterion; cheap controls and empty submissions should fall short. Establish the criterion from the scientific problem and measured evidence. If cheap controls meet it, preserve that evidence and reassess the task design in a separately frozen experiment.
+Evaluate modelling and method construction as well as runtime. Reference and independent alternatives should meet the scientific criterion; cheap controls and empty submissions should fall short. Establish the criterion from the scientific problem and measured evidence; a missing published pass score does not itself reject a source. If cheap controls meet it, preserve that evidence and reassess the task design in a separately frozen experiment. A complete public API is a control to measure, rather than an automatic rejection or evidence of sufficient expert workload.
 
 Accept every answer satisfying the public criteria. Verify certificate validity and coverage rather than matching an author's construction.
 
