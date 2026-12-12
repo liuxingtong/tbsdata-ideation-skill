@@ -13,7 +13,7 @@ Use this skill for lane D. Count each underlying scientific source once. The [Ch
 |---|---|---|
 | Source | Use an open scientific or engineering benchmark with downloadable instances, constraints, objective and checkable rules. The task as posed has no accepted unique optimal answer. | QOBLIB supplies graphs made of vertices and edges. |
 | Decision | Optimise a numerical objective under the source's constraints. | Select as many mutually nonadjacent vertices as possible. |
-| Deliverable | Choose a solution, solver, policy or independently checkable certificate to fit the problem. | Submit selected vertices for each graph in `submission.json`. |
+| Deliverable | Choose a fixed-instance solution or solver program to fit the problem. | Submit selected vertices for each graph in `submission.json`. |
 | Verification | Independently check validity and recompute the objective. | Check vertex IDs, duplicates and edges between selected vertices, then count vertices. |
 | Aggregation | State the task-level rule before measurement. | In this task, each graph must meet its gate; all must pass for reward 1. |
 
@@ -52,12 +52,14 @@ For example, the guide records 22 vertices for a starter and 24 for a reference 
 
 | Delivery | Inputs and submission | Verification and workload | Main pilot risk |
 |---|---|---|---|
-| Fixed-instance data | Give the full instances and ask for a structured solution per instance (`jobshop-makespan`: six public OR-Library schedules, submitted operation start times in `submission.json`). | Independently check constraints and objective for each instance; apply the stated aggregation (`jobshop`: precedence and machine non-overlap, then makespan; all six gates must pass for reward 1). The contestant solves the supplied optimisation instances; no train/test split or inferred hidden parameter is needed. | A standard solver such as CP-SAT or HiGHS may meet the gates quickly. Run the strongest applicable solver at the planned budget before accepting the design. |
-| Solver program | Give development instances and an input/output protocol; ask for a solver (`xl-cvrp-1000-bottleneck`: public coordinates, demands and fleet limit, plus a starter optimising total distance; submit `plan.py`). Freeze independent same-family evaluation instances and sampling before measurement. | Run the submitted program on unseen instances and verify each output (`xl-cvrp`: check capacity, fleet and one visit per customer, then bound the longest route; three held-out instances in this package). This tests a reusable optimisation method rather than prediction from labels. | Size-specific tuning may pass a narrow held-out set; test structural variation and run suitable off-the-shelf solvers as controls. |
+| Fixed-instance data | Give the full instances and ask for a structured solution per instance (`jobshop-makespan`: six public OR-Library schedules, submitted operation start times in `submission.json`). | Independently check constraints and objective for each instance; apply the stated aggregation (`jobshop`: precedence and machine non-overlap, then makespan; all six gates must pass for reward 1). | A standard solver such as CP-SAT or HiGHS may meet the gates quickly. Run the strongest applicable solver at the planned budget before accepting the design. |
+| Solver program | Give development instances and an input/output protocol; ask for a solver (`xl-cvrp-1000-bottleneck`: public coordinates, demands and fleet limit, plus a starter optimising total distance; submit `plan.py`). Freeze independent same-family evaluation instances and sampling before measurement. | Run the submitted program on unseen instances and verify each output (`xl-cvrp`: check capacity, fleet and one visit per customer, then bound the longest route; three held-out instances in this package). | Size-specific tuning may pass a narrow held-out set; test structural variation and run suitable off-the-shelf solvers as controls. |
 
-These are two delivery forms of algorithmic optimisation. Instance count is task-specific: the examples use six public schedules and three held-out routing instances, but neither count is a universal rule. Choose counts by meaningful structural and size range and total runtime. Validate format, exact instance IDs, types, dimensions, counts, ranges, uniqueness and finite values. Recompute feasibility and objective, then apply the stated aggregation. State gate rules and numerical tolerances publicly; keep specific gate values in the trusted verifier when the design requires it. Calibrate gates from compatible published results or measured starter/reference scores, and verify independent-method headroom through the actual scorer. Accept every answer satisfying the public scientific criterion.
-
-For the independent-set example, validate vertex IDs and independence before counting vertices. The guide's illustrative graph has starter 22, reference 24 and gate 23; all gates need full-task calibration.
+| Acceptance check | Rule | Maximum independent set example |
+|---|---|---|
+| Instance set | Choose count by structural range and total runtime; freeze held-out instances before measuring a submitted program. | Use all shipped graphs for fixed-instance scoring. |
+| Input and feasibility | Validate format, IDs, types, dimensions, counts, ranges, duplicates and finite values before recomputing constraints and objective. | Validate vertex IDs and independence, then count vertices. |
+| Gate and aggregation | Publish the gate rule and tolerances; calibrate compatible scores or measured starter/reference results in the actual scorer. Accept every qualifying answer. | Starter 22, reference 24 and gate 23 on one graph; calibrate every graph and the full-task rule. |
 
 ## 5. Build, replay and submit
 
@@ -71,13 +73,13 @@ For the independent-set example, validate vertex IDs and independence before cou
 
 Provide instruction, README sections for Difficulty, Reference solution, Verification and Provenance, fixed environment, reference, independent verifier, controls and replay command. Derive README objective values, gates and control results from actual evaluator runs. Rerun after a package change. Match task duration, schema and resources.
 
-## 6. Deliver and continue
+## 6. Engineering optimisation
 
 | Outcome | Action |
 |---|---|
 | Evidence supports the task | Record source audit, pilot, packaged or platform-verified stage, with source, assumptions, scores, timings, receipts and next step. |
 | Cheap method passes | Save the per-instance evidence and stop the current design. |
-| Rollout passes 2/2 | Recalibrate difficulty before counting it. Consider a stronger starter, justified tighter gate, larger instances or a different scientific objective. |
+| Rollout is saturated | Recalibrate difficulty before counting it. Consider a stronger starter, justified tighter gate, larger instances or a different scientific objective. |
 | Review capacity is exhausted | Stop submissions and record the queue state. Use a new folder per batch and keep at most two reviews active. |
 
 For historical source failures and older packages, consult the [archived D workflow](https://github.com/liuxingtong/tbsdata-ideation-skill/blob/main/_archive/lane-workflows/cf-ideation-bench.md).
