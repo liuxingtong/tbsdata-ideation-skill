@@ -5,7 +5,7 @@ description: Use when building scientific optimisation tasks from open benchmark
 
 # Lane D: open scientific optimisation benchmarks
 
-Use this skill for lane D. Count each underlying scientific source once. The [Chinese guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) presents the same workflow with a running maximum-independent-set example.
+This single file is the sole authority for current task-authoring execution rules. Count each underlying scientific source once. The [Chinese guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) explains the workflow with a running maximum-independent-set example; resolve wording differences using this skill.
 
 ## 1. Task pattern
 
@@ -88,5 +88,3 @@ Provide instruction, README sections for Difficulty, Reference solution, Verific
 | Evidence supports the task | Record source audit, pilot, packaged or platform-verified stage, with source, assumptions, scores, timings, receipts and next step. |
 | A simple method or tested agent passes | Record the actual result and difficulty limitation. The current production policy does not reject solely for saturation or a small score difference; do not invent a margin requirement or claim unmeasured difficulty. |
 | Review capacity is exhausted | Stop submissions and record the queue state. Use a new folder per batch and keep at most two reviews active. |
-
-For historical source failures and older packages, consult the [archived D workflow](https://github.com/liuxingtong/tbsdata-ideation-skill/blob/main/_archive/lane-workflows/cf-ideation-bench.md).
