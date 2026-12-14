@@ -5,7 +5,7 @@ description: Use when building scientific optimisation tasks from open benchmark
 
 # Lane D: open scientific optimisation benchmarks
 
-This single file is the sole authority for current task-authoring execution rules. Count each underlying scientific source once. The [Chinese guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) explains the workflow with a running maximum-independent-set example; resolve wording differences using this skill.
+This file is the sole authority for task acceptance, scoring, delivery and review. Count each underlying scientific source once. The optional [variant branch](../cf-ideation-variants/SKILL.md) proposes candidates only when the current task pattern calls for variants; it does not change these rules. The [Chinese guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) explains the workflow with a running maximum-independent-set example; resolve wording differences using this skill.
 
 ## 1. Task pattern
 
@@ -37,7 +37,9 @@ An **instance** is one input. A **reference** demonstrates attainability. A **ch
 | Provenance | Original URL, version, usable licence, file hashes and source identity. | Record QOBLIB graph origins and hashes in `provenance.json`. |
 | Feasibility | Inputs, reference and verifier fit planned compute, storage and time. | Graph parsing and scoring finish inside the task budget. |
 
-Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions. Candidate sources to screen include MIPLIB 2017, JSPLIB/PSPLIB, BPPLIB, ISPD/ICCAD and unused QOBLIB families. Before revisiting previously rejected SteinLib, TSPLIB, QAPLIB, QOBLIB network/topology/market-split or PGLib OPF designs, read the failure evidence for the specific tested instances and scoring rule.
+Use published scores only for the same model and objective. Distinguish a feasible solution, a best-known result and a proven bound. Separate measured data, generated inputs and modelling assumptions.
+
+After Section 2, enter the optional variant branch only if the current task pattern calls for variants of a selected task. Otherwise continue directly to Section 3. Each candidate from the branch must still pass Sections 3–5 here.
 
 ## 3. Reproduce results and choose the gate
 
