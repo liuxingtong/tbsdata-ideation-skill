@@ -88,7 +88,7 @@ Fix the inputs, solver information, objective and available compute before compa
 
 Before uploading a new or repaired task, run the following authoring checks against the exact submission tree.
 
-For every repaired task, complete the full 39-criterion local Rubrics evaluation on the frozen candidate before submitting the platform review. Save the candidate content hash, each individual criterion verdict and its evidence, and the pass/fail totals. Report the result to the user before the platform submission. Treat missing or inconclusive results as pending; fix failures and rerun the affected candidate until all 39 criteria pass. The numerical control replay and the platform Ladder are complementary checks and cannot substitute for this local evaluation.
+For every repaired task, have a separate Codex agent independently cross-review the frozen candidate against all 39 Rubrics criteria before submitting the platform review. The reviewer must inspect the actual package, reference, verifier, controls and replay evidence and report criterion-level findings independently of the author. Save the candidate content hash, each individual criterion verdict and its evidence, and the counts of passed, failed, and genuinely not-applicable criteria. Report the result to the user before the platform submission. Treat missing or inconclusive results as pending; fix failures and rerun the affected candidate until all applicable criteria pass and all 39 results are accounted for. The numerical control replay and the platform Ladder are complementary checks and cannot substitute for this independent Codex cross-review.
 
 | Review failure family | Required local evidence before submission |
 |---|---|
