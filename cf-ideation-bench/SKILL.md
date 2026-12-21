@@ -88,6 +88,8 @@ Fix the inputs, solver information, objective and available compute before compa
 
 Before uploading a new or repaired task, run the following authoring checks against the exact submission tree.
 
+For every repaired task, complete the full 39-criterion local Rubrics evaluation on the frozen candidate before submitting the platform review. Save the candidate content hash, each individual criterion verdict and its evidence, and the pass/fail totals. Report the result to the user before the platform submission. Treat missing or inconclusive results as pending; fix failures and rerun the affected candidate until all 39 criteria pass. The numerical control replay and the platform Ladder are complementary checks and cannot substitute for this local evaluation.
+
 | Review failure family | Required local evidence before submission |
 |---|---|
 | Reference quality and ground truth | Run `solution/solve.sh` against the shipped inputs with no archived complete answer required. Record the method, all dependencies, resulting objective, elapsed time, and independent verifier result. Compare with the strongest verified same-instance result. A copied archive or purely trivial construction blocks submission. |
