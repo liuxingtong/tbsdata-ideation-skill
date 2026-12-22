@@ -4,6 +4,6 @@ The sole authority for current execution rules is [cf-ideation-bench/SKILL.md](c
 
 The [Chinese Feishu guide](https://my.feishu.cn/wiki/HCu0wrHeciIpRzkw1n8ct8ERnXG) explains the workflow with a maximum-independent-set example. If wording differs, follow the English skill and update the affected Chinese explanation.
 
-Edit this repository directly. ZIP distributions and reverse mirroring from the task project are retired. Earlier workflows, references and project-dependent wrappers are historical files under `_archive/`; they are not prerequisites for new tasks.
+Edit this repository directly. ZIP distributions and reverse mirroring from the task project are retired. Retired workflows, references and project-dependent wrappers are recoverable from Git history. Use the optional [variant skill](cf-ideation-variants/SKILL.md) only when variants are requested.
 
 See [MAINTENANCE.md](MAINTENANCE.md) for editing conventions.
